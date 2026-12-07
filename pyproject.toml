@@ -1,0 +1,41 @@
+[project]
+name = "colorsetup"
+version = "0.1.0-dev"
+description = "Input Color Space / Input Gamma assignment for DaVinci Resolve media pool, multi-vendor"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.optional-dependencies]
+gui = ["PySide6>=6.7"]
+
+[project.scripts]
+colorsetup = "colorsetup.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: live-file or heavy checks (deselected by default in CI loop)"]
+addopts = "-m 'not slow'"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+
+[tool.mypy]
+python_version = "3.12"
+warn_unused_ignores = true
+warn_redundant_casts = true
+check_untyped_defs = true
+
+[[tool.mypy.overrides]]
+module = "DaVinciResolveScript"
+ignore_missing_imports = true

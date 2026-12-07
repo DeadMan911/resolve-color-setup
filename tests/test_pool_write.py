@@ -1,0 +1,186 @@
+"""Tests for the pool write layer: dry-run, ledger, mode-switch, guard, revert."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+import pytest
+
+from colorsetup.pool_write import (
+    GUARDED_COLOR_SCIENCE,
+    OpAddMarker,
+    OpClearColor,
+    OpSetColor,
+    OpSetInputColorSpace,
+    OpSetMetadata,
+    PoolSession,
+    PoolWriteGuardError,
+    build_plan,
+    execute_plan,
+    revert_ledger,
+)
+
+
+@dataclass
+class MockClip:
+    name: str
+    properties: dict[str, str] = field(default_factory=dict)
+    color: str = ""
+    metadata: dict[str, str] = field(default_factory=dict)
+    markers: dict[int, dict[str, Any]] = field(default_factory=dict)
+    calls: list[str] = field(default_factory=list)
+
+    def get_property(self, key: str) -> str:
+        return self.properties.get(key, "")
+
+    def set_property(self, key: str, value: str) -> bool:
+        self.calls.append(f"set:{key}={value}")
+        self.properties[key] = value
+        return True
+
+    def get_color(self) -> str:
+        return self.color
+
+    def set_color(self, color: str) -> bool:
+        self.calls.append(f"color={color}")
+        self.color = color
+        return True
+
+    def clear_color(self) -> bool:
+        self.calls.append("color-clear")
+        self.color = ""
+        return True
+
+    def get_markers(self) -> dict[int, dict[str, Any]]:
+        return dict(self.markers)
+
+    def add_marker(
+        self, frame: int, color: str, name: str, note: str, duration: int, custom_data: str
+    ) -> bool:
+        self.calls.append(f"marker@{frame}:{custom_data}")
+        self.markers[frame] = {
+            "color": color,
+            "name": name,
+            "note": note,
+            "customData": custom_data,
+        }
+        return True
+
+    def delete_marker_by_custom_data(self, custom_data: str) -> bool:
+        self.calls.append(f"marker-del:{custom_data}")
+        self.markers = {f: m for f, m in self.markers.items() if m.get("customData") != custom_data}
+        return True
+
+    def get_metadata(self, key: str) -> str:
+        return self.metadata.get(key, "")
+
+    def set_metadata(self, key: str, value: str) -> bool:
+        self.calls.append(f"meta:{key}={value}")
+        self.metadata[key] = value
+        return True
+
+
+@dataclass
+class MockProject:
+    settings: dict[str, str] = field(
+        default_factory=lambda: {
+            "colorScienceMode": GUARDED_COLOR_SCIENCE,
+            "isAutoColorManage": "0",
+            "separateColorSpaceAndGamma": "1",
+        }
+    )
+    setting_log: list[tuple[str, str]] = field(default_factory=list)
+
+    def GetSettings(self) -> dict[str, str]:
+        return dict(self.settings)
+
+    def GetSetting(self, key: str) -> str:
+        return self.settings.get(key, "")
+
+    def SetSetting(self, key: str, value: str) -> bool:
+        self.setting_log.append((key, value))
+        self.settings[key] = value
+        return True
+
+
+def _session(*clips: MockClip, project: Any = None) -> PoolSession:
+    return PoolSession(clips={c.name: c for c in clips}, project=project)
+
+
+def test_dry_run_touches_nothing() -> None:
+    clip = MockClip("a.mp4")
+    plan = build_plan([OpSetColor("a.mp4", "Green"), OpSetInputColorSpace("a.mp4", "S-Gamut3.Cine/S-Log3")])
+    report = execute_plan(_session(clip, project=MockProject()), plan, apply=False)
+    assert report.applied is False
+    assert clip.calls == []
+    assert len(report.ledger) == 2
+
+
+def test_apply_writes_and_ledger() -> None:
+    clip = MockClip("a.mp4", color="")
+    project = MockProject()
+    plan = build_plan([OpSetColor("a.mp4", "Green"), OpSetMetadata("a.mp4", "Keywords", "ST/Green")])
+    report = execute_plan(_session(clip, project=project), plan, apply=True)
+    assert report.ok
+    assert clip.color == "Green"
+    assert clip.metadata["Keywords"] == "ST/Green"
+    assert [row.op for row in report.ledger] == ["set_color", "metadata:Keywords"]
+    assert project.setting_log == []  # no ICS ops -> no mode switch
+
+
+def test_ics_ops_use_mode_switch_and_restore() -> None:
+    clip = MockClip("a.mp4")
+    project = MockProject()
+    plan = build_plan([OpSetInputColorSpace("a.mp4", "S-Gamut3.Cine/S-Log3")])
+    report = execute_plan(_session(clip, project=project), plan, apply=True)
+    assert report.ok
+    assert clip.properties["Input Color Space"] == "S-Gamut3.Cine/S-Log3"
+    assert project.setting_log == [
+        ("separateColorSpaceAndGamma", "0"),
+        ("separateColorSpaceAndGamma", "1"),
+    ]
+    assert project.settings["separateColorSpaceAndGamma"] == "1"
+
+
+def test_guard_refuses_aces() -> None:
+    clip = MockClip("a.mp4")
+    project = MockProject()
+    project.settings["colorScienceMode"] = "aces"
+    plan = build_plan([OpSetColor("a.mp4", "Green")])
+    report = execute_plan(_session(clip, project=project), plan, apply=True)
+    assert report.guard_error is not None
+    assert clip.calls == []
+    with pytest.raises(PoolWriteGuardError):
+        _session(clip, project=project).assert_guard()
+
+
+def test_revert_restores_color_and_metadata() -> None:
+    clip = MockClip("a.mp4", color="Blue", metadata={"Keywords": "mine"})
+    project = MockProject()
+    plan = build_plan([OpSetColor("a.mp4", "Green"), OpSetMetadata("a.mp4", "Keywords", "mine; ST/Green")])
+    report = execute_plan(_session(clip, project=project), plan, apply=True)
+    back = revert_ledger(_session(clip, project=project), report.ledger_dicts())
+    assert back.ok
+    assert clip.color == "Blue"
+    assert clip.metadata["Keywords"] == "mine"
+
+
+def test_missing_clip_is_error_not_crash() -> None:
+    clip = MockClip("a.mp4")
+    plan = build_plan([OpSetColor("ghost.mp4", "Green"), OpClearColor("a.mp4")])
+    report = execute_plan(_session(clip, project=MockProject()), plan, apply=True)
+    assert not report.ok
+    assert any("ghost.mp4" in e for e in report.errors)
+    assert clip.color == ""
+
+
+def test_marker_ops_roundtrip() -> None:
+    clip = MockClip("a.mp4")
+    op = OpAddMarker("a.mp4", 10, "Yellow", "ST unstable", "note", 25, "STPOOL_v1_0")
+    report = execute_plan(_session(clip, project=MockProject()), build_plan([op]), apply=True)
+    assert report.ok
+    assert 10 in clip.markers
+    back = revert_ledger(_session(clip, project=MockProject()), report.ledger_dicts())
+    assert back.ok
+    assert clip.markers == {}
