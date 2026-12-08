@@ -30,6 +30,7 @@ from . import bridge
 
 __all__ = [
     "ICS_PROPERTY",
+    "PROJECT_ICS",
     "POOL_WRITE_GUARD_ERROR",
     "PoolClipHandle",
     "PoolSession",
@@ -50,6 +51,10 @@ __all__ = [
 ]
 
 ICS_PROPERTY: Final[str] = "Input Color Space"
+# Resolve's "inherit from project settings" value.  It is readable but cannot be
+# written back through SetClipProperty (all spellings rejected, verified live on
+# Resolve 21.2.1, 2026-12-08), so undo must say so instead of failing silently.
+PROJECT_ICS: Final[str] = "Project"
 ICS_GAMMA_PROPERTY: Final[str] = "Input Gamma"
 SEPARATE_MODE_SETTING: Final[str] = "separateColorSpaceAndGamma"
 GUARDED_COLOR_SCIENCE: Final[str] = "davinciYRGBColorManagedv2"
@@ -412,6 +417,23 @@ def revert_ledger(session: PoolSession, ledger: Iterable[Mapping[str, Any]]) -> 
                 key = op.split(":", 1)[1]
                 ok = clip.set_metadata(key, before)
             elif op == "input_color_space":
+                if before == PROJECT_ICS:
+                    report.errors.append(
+                        f"{row['clip']}: исходное значение «Project» вернуть нельзя — "
+                        "Resolve не принимает запись «Project» (проверено 2026-12-08); "
+                        "верните вручную: клип должен снова наследовать настройки проекта"
+                    )
+                    report.ledger.append(
+                        LedgerRow(
+                            str(row["clip"]),
+                            f"revert:{op}",
+                            str(row["after"]),
+                            before,
+                            False,
+                            detail="Project не пишется через API",
+                        )
+                    )
+                    continue
                 original = session._separate_mode()
                 switched = False
                 try:

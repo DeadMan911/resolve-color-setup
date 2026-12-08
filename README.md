@@ -18,7 +18,8 @@
 - Вендоры (проверено на живых образцах 2026-12-08): **Sony** — NRT XML;
   **Panasonic** — P2 XML, запись `Panasonic V-Gamut/V-Log` ✅; **DJI** — mp4 keys
   и djmd, запись `DJI D-Gamut/D-Log` ✅ (D-Log M отдельного ICS не имеет — skip);
-  **Blackmagic RAW** — детект слейта, Resolve ставит поколение сам, не пишем.
+  **Blackmagic RAW** — детект слейта, Resolve ставит поколение сам, не пишем;
+  **Sony a7S III** проверен живьём: NRT XML → `S-Gamut3.Cine/S-Log3` ✅.
   **Canon/Fujifilm** — T2, ждут живой образец; в GUI выключены. Гейтинг:
   CLI `--families`, в GUI — галочки по реестру (`NEEDS_SAMPLE` недоступны).
 

@@ -30,7 +30,7 @@ from ..cli import LedgerStore, default_ledger_dir
 from ..compat import check_environment
 from ..detect.registry import FAMILIES, FamilyInfo, FamilyStatus
 from ..plan import ALREADY_CORRECT, ALREADY_SET, AutocolorRow
-from ..pool_write import ExecutionReport, PoolSession
+from ..pool_write import PROJECT_ICS, ExecutionReport, PoolSession
 from . import service
 from .settings import GuiSettings
 from .theme import SUCCESS, TEXT_FAINT, TEXT_MUTED
@@ -404,7 +404,10 @@ class MainWindow(QWidget):
         elif report.errors:
             self._set_status(f"{report.summary()} · {report.errors[0]}")
         else:
-            self._set_status(f"{report.summary()} · {_row_summary(rows)}")
+            note = ""
+            if any(row.before == PROJECT_ICS for row in report.ledger):
+                note = " · откат не вернёт «Project» (Resolve его не пишет)"
+            self._set_status(f"{report.summary()} · {_row_summary(rows)}{note}")
         self._update_controls()
 
     # ---- rendering --------------------------------------------------------

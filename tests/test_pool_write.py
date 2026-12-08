@@ -251,3 +251,17 @@ def test_revert_ics_restore_failure_sets_guard_error() -> None:
     assert clip.properties["Input Color Space"] == "S-Gamut3/S-Log3"
     assert report.guard_error is not None and "режиме 0" in report.guard_error
     assert project.settings["separateColorSpaceAndGamma"] == "0"  # stuck, as the warning says
+
+
+def test_revert_ics_project_default_is_reported_not_attempted() -> None:
+    """Resolve 21.2.1 cannot write the inherit-from-project value back (live, 2026-12-08)."""
+    clip = MockClip("a.mp4", properties={"Input Color Space": "S-Gamut3.Cine/S-Log3"})
+    project = MockProject()
+    report = revert_ledger(
+        _session(clip, project=project), _ics_ledger("a.mp4", "Project", "S-Gamut3.Cine/S-Log3")
+    )
+    assert not report.ok
+    assert any("«Project»" in e and "вернуть нельзя" in e for e in report.errors)
+    assert clip.calls == []  # no doomed write is attempted
+    assert project.settings["separateColorSpaceAndGamma"] == "1"
+    assert report.ledger[0].detail == "Project не пишется через API"

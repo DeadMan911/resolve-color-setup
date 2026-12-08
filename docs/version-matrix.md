@@ -176,6 +176,7 @@ Python, macOS, PySide6 и установленный Resolve при старте
 
 | Вендор / файл | Источник детекта | Профиль | Resolve по умолчанию | Запись ICS |
 |---|---|---|---|---|
+| Sony a7S III `IV8266.MP4` | NRT XML в `meta`/`nrtm` | S-Log3 / S-Gamut3.Cine | `Project` (метаданные не применились) | `S-Gamut3.Cine/S-Log3` ✅ (IG → `S-Log3`) |
 | Panasonic GH7 `P1020239.MP4` | P2 `ClipMain` XML в `meta/xml ` | V-Log / V-Gamut | `Rec.709 (Scene)` | `Panasonic V-Gamut/V-Log` ✅ (IG → `Panasonic V-Log`) |
 | DJI Pocket 4P `DJI_..._D.MP4` | `moov/meta` keys `com.dji.camera.ColorGammaSxS` | D-Log / D-Gamut | `Rec.709 (Scene)` | `DJI D-Gamut/D-Log` ✅ |
 | DJI Pocket 3 `DJI_..._D.MP4` | `djmd` protobuf `StreamMeta.color_mode` = 19 | D-Log M / D-Gamut | `Rec.709 (Scene)` | ❌ отдельного ICS в Resolve нет — skip с причиной |
@@ -184,12 +185,19 @@ Python, macOS, PySide6 и установленный Resolve при старте
 Проверенные протоколом записи строки (set + read back через
 `separateColorSpaceAndGamma` 1→0→1):
 
-- **Принято:** `Panasonic V-Gamut/V-Log`, `DJI D-Gamut/D-Log`,
-  `Blackmagic Design Film Gen 5`, `Blackmagic Design Video Gen 5`.
-  При записи ICS Resolve сам выставляет парную Input Gamma.
+- **Принято:** `S-Gamut3.Cine/S-Log3`, `Panasonic V-Gamut/V-Log`,
+  `DJI D-Gamut/D-Log`, `Blackmagic Design Film Gen 5`,
+  `Blackmagic Design Video Gen 5`. При записи ICS Resolve сам выставляет парную
+  Input Gamma.
 - **Отклонено (return `False`):** `DJI D-Gamut/D-Log M`, `DJI D-Log`,
   `DJI D-Gamut`, `Blackmagic Design Broadcast Film Gen 5`,
   `Blackmagic Design Film`, `Rec.709`. Отдельная запись `Input Gamma` всегда
   возвращает `False`: gamma задаётся только парой через ICS.
+- **Откат в «Project» невозможен:** Resolve читает значение `Project`
+  (клип наследует настройки проекта), но не принимает его запись ни в одном
+  режиме (`Project`, `project`, `Same as Project`, `Project Settings`, пустая
+  строка — все `False`). Журнал помечает такую строку и GUI предупреждает
+  «откат не вернёт „Project“»; вернуть наследование можно только вручную в UI.
+  Sony-образец a7S III как раз получил `Project` при импорте.
 - **Вывод:** не изобретать комбинированные строки — писать только подтверждённые
   пары; всё остальное — skip с причиной.
