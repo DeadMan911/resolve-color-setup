@@ -11,7 +11,7 @@ Two proven sources, in priority order:
 Verified on Osmo Pocket 3 and Pocket 4P samples (2026-12-08): Pocket 3 has no
 keys and reports ``color_mode = 19``; Pocket 4P has the keys and no color mode.
 DJI metadata never states the gamut, so the gamut is taken from DJI's own
-pairing rules (D-Log/D-Log M → D-Gamut, HLG → BT.2020).
+pairing rules (D-Log/D-Log M → D-Gamut, D-Log2 → D-Gamut2, HLG → BT.2020).
 """
 
 from __future__ import annotations
@@ -53,7 +53,7 @@ _ENUM_PROFILES: Final[dict[int, tuple[str, str]]] = {
     9: ("hlg", "bt2020"),
     15: ("srgb", "srgb"),
     19: ("d-log-m", "d-gamut"),
-    22: ("d-log2", "d-gamut"),
+    22: ("d-log2", "d-gamut2"),
 }
 
 _MAX_SAMPLE: Final[int] = 64 * 1024

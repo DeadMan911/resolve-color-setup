@@ -33,7 +33,7 @@ def test_proven_vendor_pairs() -> None:
 
 def test_unmapped_profiles_have_explicit_reasons() -> None:
     dlogm = map_detection(Detection("DJI", "d-log-m", "d-gamut", "djmd"))
-    assert dlogm.target is None and "D-Log M" in (dlogm.skip_reason or "")
+    assert dlogm.target == "DJI D-Gamut" and dlogm.skip_reason is None
     braw = map_detection(
         Detection(
             "Blackmagic",

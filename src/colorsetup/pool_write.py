@@ -109,7 +109,21 @@ class OpSetInputColorSpace:
     value: str
 
 
-PoolOp = OpSetColor | OpClearColor | OpAddMarker | OpDeleteMarker | OpSetMetadata | OpSetInputColorSpace
+@dataclass(frozen=True)
+class OpSetInputGamma:
+    clip: str
+    value: str
+
+
+PoolOp = (
+    OpSetColor
+    | OpClearColor
+    | OpAddMarker
+    | OpDeleteMarker
+    | OpSetMetadata
+    | OpSetInputColorSpace
+    | OpSetInputGamma
+)
 
 
 class PoolClipHandle(Protocol):

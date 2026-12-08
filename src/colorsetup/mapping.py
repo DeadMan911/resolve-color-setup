@@ -25,14 +25,18 @@ PROFILE_TO_ICS: Final[dict[tuple[str, str], str]] = {
     ("v-log", "v-gamut"): "Panasonic V-Gamut/V-Log",
     # DJI D-Log: writes ICS and Input Gamma "DJI D-Log" (Osmo Pocket 4P handle).
     ("d-log", "d-gamut"): "DJI D-Gamut/D-Log",
+    # DJI D-Log2: the only other DJI pair Resolve 21.2.1 accepts (probed live
+    # 2026-12-08 on an Osmo Nano clip; sets Input Gamma "DJI D-Log2").
+    ("d-log2", "d-gamut2"): "DJI D-Gamut2/D-Log2",
+    # DJI D-Log M: Resolve 21.2 accepts ICS="DJI D-Gamut" and auto-sets IG="Rec.709"
+    # (live-verified 2026-12-08 on Osmo Pocket 3 + Osmo Nano). No standalone ICS.
+    ("d-log-m", "d-gamut"): "DJI D-Gamut",
 }
 STANDARD_GAMMAS: Final[frozenset[str]] = frozenset({"rec709", "rec-709", "bt709"})
 # Profiles that are proven but must not be written, with the reason the report
 # shows.  Never invent an ICS string: Resolve rejects unknown combinations.
 SKIP_REASONS: Final[dict[tuple[str, str], str]] = {
-    ("d-log-m", "d-gamut"): ("DJI D-Log M: отдельного ICS в Resolve нет (проверено живьём 2026-12-08)"),
     ("d-cinelike", "d-gamut"): "DJI D-Cinelike: ICS не подтверждён живой проверкой",
-    ("d-log2", "d-gamut"): "DJI D-Log2: ICS не подтверждён живой проверкой",
     ("hlg", "bt2020"): "HLG/BT.2020: ICS для HLG не подтверждён живой проверкой",
 }
 

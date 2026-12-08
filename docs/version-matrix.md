@@ -179,14 +179,15 @@ Python, macOS, PySide6 и установленный Resolve при старте
 | Sony a7S III `IV8266.MP4` | NRT XML в `meta`/`nrtm` | S-Log3 / S-Gamut3.Cine | `Project` (метаданные не применились) | `S-Gamut3.Cine/S-Log3` ✅ (IG → `S-Log3`) |
 | Panasonic GH7 `P1020239.MP4` | P2 `ClipMain` XML в `meta/xml ` | V-Log / V-Gamut | `Rec.709 (Scene)` | `Panasonic V-Gamut/V-Log` ✅ (IG → `Panasonic V-Log`) |
 | DJI Pocket 4P `DJI_..._D.MP4` | `moov/meta` keys `com.dji.camera.ColorGammaSxS` | D-Log / D-Gamut | `Rec.709 (Scene)` | `DJI D-Gamut/D-Log` ✅ |
-| DJI Pocket 3 `DJI_..._D.MP4` | `djmd` protobuf `StreamMeta.color_mode` = 19 | D-Log M / D-Gamut | `Rec.709 (Scene)` | ❌ отдельного ICS в Resolve нет — skip с причиной |
+| DJI Pocket 3 `DJI_..._D.MP4` | `djmd` protobuf `StreamMeta.color_mode` = 19 | D-Log M / D-Gamut | `Rec.709 (Scene)` | `DJI D-Gamut` ✅ (Resolve автоставит IG=`Rec.709`) |
 | BRAW Pocket 4K `A047_...braw` | `moov/meta` слейт (`viewing_gamma`, `viewing_bmdgen`) | Film Gen 5 | ICS `Broadcast Film Gen 4`, IG `Film Gen 5` | не пишем: Resolve ставит поколение из этих же тегов |
 
 Проверенные протоколом записи строки (set + read back через
 `separateColorSpaceAndGamma` 1→0→1):
 
 - **Принято:** `S-Gamut3.Cine/S-Log3`, `Panasonic V-Gamut/V-Log`,
-  `DJI D-Gamut/D-Log`, `Blackmagic Design Film Gen 5`,
+  `DJI D-Gamut/D-Log` (Pocket 4P), `DJI D-Gamut` (Pocket 3/Osmo Nano D-Log M,
+  Resolve автоставит IG=`Rec.709`), `Blackmagic Design Film Gen 5`,
   `Blackmagic Design Video Gen 5`. При записи ICS Resolve сам выставляет парную
   Input Gamma.
 - **Отклонено (return `False`):** `DJI D-Gamut/D-Log M`, `DJI D-Log`,
