@@ -178,22 +178,34 @@ Python, macOS, PySide6 и установленный Resolve при старте
 |---|---|---|---|---|
 | Sony a7S III `IV8266.MP4` | NRT XML в `meta`/`nrtm` | S-Log3 / S-Gamut3.Cine | `Project` (метаданные не применились) | `S-Gamut3.Cine/S-Log3` ✅ (IG → `S-Log3`) |
 | Panasonic GH7 `P1020239.MP4` | P2 `ClipMain` XML в `meta/xml ` | V-Log / V-Gamut | `Rec.709 (Scene)` | `Panasonic V-Gamut/V-Log` ✅ (IG → `Panasonic V-Log`) |
-| DJI Pocket 4P `DJI_..._D.MP4` | `moov/meta` keys `com.dji.camera.ColorGammaSxS` | D-Log / D-Gamut | `Rec.709 (Scene)` | `DJI D-Gamut/D-Log` ✅ |
-| DJI Pocket 3 `DJI_..._D.MP4` | `djmd` protobuf `StreamMeta.color_mode` = 19 | D-Log M / D-Gamut | `Rec.709 (Scene)` | `DJI D-Gamut` ✅ (Resolve автоставит IG=`Rec.709`) |
+| DJI Pocket 4P `DJI_..._D.MP4` | `moov/meta` keys `com.dji.camera.ColorGammaSxS` | D-Log / D-Gamut | `Rec.709 (Scene)` | `DJI D-Gamut/D-Log` ✅ (IG → `DJI D-Log`) |
+| DJI Pocket 3 `DJI_..._D.MP4` | `djmd` protobuf `StreamMeta.color_mode` = 19 | D-Log M / D-Gamut | `Rec.709 (Scene)` | гибрид: ICS `DJI D-Gamut` ✅ (отдельный режим; readback нормализуется в `DJI D-Gamut/D-Log`, IG остаётся `Rec.709`) |
+| DJI Osmo Nano `DJI_20260207122722_0002_D.MP4` | `djmd` protobuf `color_mode` = 19 | D-Log M / D-Gamut | `Rec.709 (Scene)` | та же гибридная запись, что и Pocket 3 |
 | BRAW Pocket 4K `A047_...braw` | `moov/meta` слейт (`viewing_gamma`, `viewing_bmdgen`) | Film Gen 5 | ICS `Broadcast Film Gen 4`, IG `Film Gen 5` | не пишем: Resolve ставит поколение из этих же тегов |
 
-Проверенные протоколом записи строки (set + read back через
-`separateColorSpaceAndGamma` 1→0→1):
+Два протокола записи ICS (живьём, Resolve 21.2.1):
 
-- **Принято:** `S-Gamut3.Cine/S-Log3`, `Panasonic V-Gamut/V-Log`,
-  `DJI D-Gamut/D-Log` (Pocket 4P), `DJI D-Gamut` (Pocket 3/Osmo Nano D-Log M,
-  Resolve автоставит IG=`Rec.709`), `Blackmagic Design Film Gen 5`,
-  `Blackmagic Design Video Gen 5`. При записи ICS Resolve сам выставляет парную
-  Input Gamma.
-- **Отклонено (return `False`):** `DJI D-Gamut/D-Log M`, `DJI D-Log`,
-  `DJI D-Gamut`, `Blackmagic Design Broadcast Film Gen 5`,
-  `Blackmagic Design Film`, `Rec.709`. Отдельная запись `Input Gamma` всегда
-  возвращает `False`: gamma задаётся только парой через ICS.
+- **Парная строка** `Gamut/Gamma` — принимается только в общем режиме
+  (`separateColorSpaceAndGamma=0`); Resolve сам выставляет парную Input Gamma.
+- **Голый гамут** (`DJI D-Gamut`) — принимается только в отдельном режиме
+  (`=1`); readback нормализуется к имени пары, Input Gamma **не меняется**
+  (остаётся `Rec.709` у свежего импорта). Это и есть требуемый гибрид для
+  D-Log M. Слой записи (`pool_write.execute_plan`) выбирает режим по форме
+  строки автоматически.
+
+Проверенные протоколом записи строки (set + read back):
+
+- **Принято (парные, общий режим):** `S-Gamut3.Cine/S-Log3`,
+  `Panasonic V-Gamut/V-Log`, `DJI D-Gamut/D-Log`,
+  `Blackmagic Design Film Gen 5`, `Blackmagic Design Video Gen 5`.
+- **Принято (голый гамут, отдельный режим):** `DJI D-Gamut` (Pocket 3,
+  Osmo Nano), `Panasonic V-Gamut`, `Rec.709`.
+- **Принято (write-probe, без файла-образца):** `DJI D-Gamut2/D-Log2`
+  (IG → `DJI D-Log2`) — детект-образец D-Log2 ожидается.
+- **Отклонено (return `False`):** `DJI D-Gamut/D-Log M`, `DJI D-Log` (как ICS),
+  `Blackmagic Design Broadcast Film Gen 5`, `Blackmagic Design Film`.
+  Отдельная запись `Input Gamma` всегда возвращает `False`: гамма меняется
+  только парой через ICS (общий режим) или остаётся как есть (отдельный режим).
 - **Откат в «Project» невозможен:** Resolve читает значение `Project`
   (клип наследует настройки проекта), но не принимает его запись ни в одном
   режиме (`Project`, `project`, `Same as Project`, `Project Settings`, пустая

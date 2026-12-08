@@ -29,6 +29,7 @@ from typing import Any, Final, Protocol
 from . import bridge
 
 __all__ = [
+    "ICS_GAMMA_PROPERTY",
     "ICS_PROPERTY",
     "PROJECT_ICS",
     "POOL_WRITE_GUARD_ERROR",
@@ -107,23 +108,16 @@ class OpSetMetadata:
 class OpSetInputColorSpace:
     clip: str
     value: str
+    # Write protocol is derived from the value shape (verified live on Resolve
+    # 21.2.1, 2026-12-08):
+    #   "Gamut/Gamma" pair  -> combined mode (separateColorSpaceAndGamma=0),
+    #                         Resolve sets the paired Input Gamma itself;
+    #   bare "Gamut"        -> separate mode (=1) hybrid write: only the color
+    #                         space changes, Input Gamma is left untouched
+    #                         (standalone gamma writes are refused by Resolve).
 
 
-@dataclass(frozen=True)
-class OpSetInputGamma:
-    clip: str
-    value: str
-
-
-PoolOp = (
-    OpSetColor
-    | OpClearColor
-    | OpAddMarker
-    | OpDeleteMarker
-    | OpSetMetadata
-    | OpSetInputColorSpace
-    | OpSetInputGamma
-)
+PoolOp = OpSetColor | OpClearColor | OpAddMarker | OpDeleteMarker | OpSetMetadata | OpSetInputColorSpace
 
 
 class PoolClipHandle(Protocol):
@@ -379,12 +373,13 @@ def execute_plan(session: PoolSession, plan: PoolWritePlan, *, apply: bool) -> E
         return ExecutionReport(applied=False, guard_error=str(exc))
 
     plain = [op for op in plan.ops if not isinstance(op, OpSetInputColorSpace)]
-    ics = [op for op in plan.ops if isinstance(op, OpSetInputColorSpace)]
+    pair_ics = [op for op in plan.ops if isinstance(op, OpSetInputColorSpace) and "/" in op.value]
+    hybrid_ics = [op for op in plan.ops if isinstance(op, OpSetInputColorSpace) and "/" not in op.value]
     for op in plain:
         _apply_op(session, op, report.ledger, report.errors)
 
-    if ics:
-        original = session._separate_mode()
+    original = session._separate_mode()
+    if pair_ics:
         switched = False
         try:
             if original == "1":
@@ -392,7 +387,7 @@ def execute_plan(session: PoolSession, plan: PoolWritePlan, *, apply: bool) -> E
                 if not switched:
                     report.errors.append("не удалось переключить separateColorSpaceAndGamma")
             if original != "1" or switched:
-                for ics_op in ics:
+                for ics_op in pair_ics:
                     _apply_op(session, ics_op, report.ledger, report.errors)
         finally:
             if original == "1" and switched:
@@ -402,7 +397,54 @@ def execute_plan(session: PoolSession, plan: PoolWritePlan, *, apply: bool) -> E
                         "ВНИМАНИЕ: separateColorSpaceAndGamma остался в режиме 0 — "
                         "верните вручную в Project Settings."
                     )
+    if hybrid_ics:
+        # Hybrid (gamut-only) ICS writes are accepted only in separate
+        # mode; Resolve normalizes the readback to the pair name and
+        # leaves Input Gamma untouched.
+        switched = False
+        try:
+            if original == "0":
+                switched = session._set_separate_mode("1")
+                if not switched:
+                    report.errors.append("не удалось включить separateColorSpaceAndGamma")
+            if original != "0" or switched:
+                for ics_op in hybrid_ics:
+                    before = (
+                        session.clips[ics_op.clip].get_property(ICS_PROPERTY)
+                        if ics_op.clip in session.clips
+                        else ""
+                    )
+                    if not _apply_hybrid_ics(session, ics_op, report.ledger, before):
+                        report.errors.append(
+                            f"{ics_op.clip}: Resolve отклонил гибридную запись ICS {ics_op.value!r}"
+                        )
+        finally:
+            if original == "0" and switched:
+                restored = session._set_separate_mode("0")
+                if not restored:
+                    report.guard_error = (
+                        "ВНИМАНИЕ: separateColorSpaceAndGamma остался в режиме 1 — "
+                        "верните вручную в Project Settings."
+                    )
     return report
+
+
+def _apply_hybrid_ics(
+    session: PoolSession, op: OpSetInputColorSpace, ledger: list[LedgerRow], before: str
+) -> bool:
+    """Write a bare-gamut ICS in separate mode; returns whether Resolve took it."""
+    clip = session.clips.get(op.clip)
+    if clip is None:
+        return False
+    try:
+        ok = clip.set_property(ICS_PROPERTY, op.value)
+        ledger.append(
+            LedgerRow(op.clip, "input_color_space", before, op.value, ok, "hybrid: separate-mode write")
+        )
+        return bool(ok)
+    except Exception as exc:  # noqa: BLE001 - transport faults must not kill batch
+        ledger.append(LedgerRow(op.clip, "input_color_space", before, op.value, False, f"hybrid: {exc}"))
+        return False
 
 
 # ---- revert --------------------------------------------------------------

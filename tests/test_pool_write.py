@@ -265,3 +265,64 @@ def test_revert_ics_project_default_is_reported_not_attempted() -> None:
     assert clip.calls == []  # no doomed write is attempted
     assert project.settings["separateColorSpaceAndGamma"] == "1"
     assert report.ledger[0].detail == "Project не пишется через API"
+
+
+@dataclass
+class ModeRecordingClip(MockClip):
+    """Records the project's separate-mode value at each ICS write."""
+
+    project: Any = None  # type: ignore[assignment]
+
+    def set_property(self, key: str, value: str) -> bool:
+        mode = self.project.GetSetting("separateColorSpaceAndGamma") if self.project else "?"
+        self.calls.append(f"set:{key}={value}@mode{mode}")
+        self.properties[key] = value
+        return True
+
+
+def test_hybrid_ics_write_uses_separate_mode() -> None:
+    """Bare-gamut ICS (DJI D-Log M hybrid) is accepted only in separate mode."""
+    project = MockProject()  # starts at separateColorSpaceAndGamma=1
+    clip = ModeRecordingClip(
+        "dlogm.mp4", properties={"Input Color Space": "Rec.709 (Scene)"}, project=project
+    )
+    plan = build_plan([OpSetInputColorSpace("dlogm.mp4", "DJI D-Gamut")])
+    report = execute_plan(_session(clip, project=project), plan, apply=True)
+    assert report.ok and report.errors == []
+    assert clip.calls == ["set:Input Color Space=DJI D-Gamut@mode1"]  # no mode switch needed
+    assert project.settings["separateColorSpaceAndGamma"] == "1"
+    assert report.ledger[0].detail == "hybrid: separate-mode write"
+
+
+def test_hybrid_ics_write_switches_mode_from_combined() -> None:
+    project = MockProject()
+    project.settings["separateColorSpaceAndGamma"] = "0"
+    clip = ModeRecordingClip(
+        "dlogm.mp4", properties={"Input Color Space": "Rec.709 (Scene)"}, project=project
+    )
+    plan = build_plan([OpSetInputColorSpace("dlogm.mp4", "DJI D-Gamut")])
+    report = execute_plan(_session(clip, project=project), plan, apply=True)
+    assert report.ok and report.errors == []
+    assert clip.calls == ["set:Input Color Space=DJI D-Gamut@mode1"]
+    assert project.settings["separateColorSpaceAndGamma"] == "0"  # restored
+
+
+def test_pair_ics_write_uses_combined_mode() -> None:
+    project = MockProject()
+    clip = ModeRecordingClip("a.mp4", properties={"Input Color Space": "Rec.709 (Scene)"}, project=project)
+    plan = build_plan([OpSetInputColorSpace("a.mp4", "DJI D-Gamut/D-Log")])
+    report = execute_plan(_session(clip, project=project), plan, apply=True)
+    assert report.ok and report.errors == []
+    assert clip.calls == ["set:Input Color Space=DJI D-Gamut/D-Log@mode0"]
+    assert project.settings["separateColorSpaceAndGamma"] == "1"  # restored
+
+
+def test_hybrid_ics_write_failure_is_loud() -> None:
+    clip = FailingWriteClip("dlogm.mp4")
+    report = execute_plan(
+        _session(clip, project=MockProject()),
+        build_plan([OpSetInputColorSpace("dlogm.mp4", "DJI D-Gamut")]),
+        apply=True,
+    )
+    assert not report.ok
+    assert any("гибридную запись" in e for e in report.errors)

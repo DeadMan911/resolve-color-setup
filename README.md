@@ -17,12 +17,13 @@
   факт проверки и гейт — `docs/version-matrix.md` §5.
 - Вендоры (проверено на живых образцах 2026-12-08): **Sony** — NRT XML;
   **Panasonic** — P2 XML, запись `Panasonic V-Gamut/V-Log` ✅; **DJI** — mp4 keys
-  и djmd, запись `DJI D-Gamut/D-Log` ✅ (D-Log M отдельного ICS не имеет — skip);
-  **Blackmagic RAW** — детект слейта, Resolve ставит поколение сам, не пишем;
-  **Sony a7S III** проверен живьём: NRT XML → `S-Gamut3.Cine/S-Log3` ✅;
-  **DJI Osmo Nano D-Log M** → `DJI D-Gamut` ✅ (Resolve автоставит IG=`Rec.709`).
-  **Canon/Fujifilm** — T2, ждут живой образец; в GUI выключены. Гейтинг:
-  CLI `--families`, в GUI — галочки по реестру (`NEEDS_SAMPLE` недоступны).
+  и djmd: D-Log → `DJI D-Gamut/D-Log` ✅, D-Log M → гибрид `DJI D-Gamut` +
+  IG `Rec.709` ✅ (отдельного ICS для D-Log M в Resolve нет, гамут пишется
+  в отдельном режиме); **Blackmagic RAW** — детект слейта, Resolve ставит
+  поколение сам, не пишем. **Sony a7S III** проверен живьём: NRT XML →
+  `S-Gamut3.Cine/S-Log3` ✅. **Canon/Fujifilm** — T2, ждут живой образец; в GUI
+  выключены. Гейтинг: CLI `--families`, в GUI — галочки по реестру
+  (`NEEDS_SAMPLE` недоступны).
 
 ## Быстрый старт (CLI)
 

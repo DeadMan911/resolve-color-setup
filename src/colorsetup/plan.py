@@ -14,8 +14,9 @@ from dataclasses import dataclass
 from functools import partial
 
 from .detect import Detection, detect
-from .mapping import map_detection
+from .mapping import HYBRID_WRITES, map_detection
 from .pool_write import (
+    ICS_GAMMA_PROPERTY,
     ICS_PROPERTY,
     OpSetInputColorSpace,
     PoolClipHandle,
@@ -77,8 +78,14 @@ def build_autocolor_plan(
         det: Detection = probe(path)
         result = map_detection(det)
         vendor = det.vendor if det.detected else None
-        if result.target is not None and current == result.target:
+        already, skip_note = _matches_target(clip, current, result.target)
+        if already:
             rows.append(AutocolorRow(name, current, vendor, det.gamma, det.primaries, None, ALREADY_CORRECT))
+            continue
+        if skip_note is not None:
+            # Hybrid normalization mismatch: honest skip, never a doomed write.
+            rows.append(AutocolorRow(name, current, vendor, det.gamma, det.primaries, None, skip_note))
+            skips.append(f"{name}: {skip_note}")
             continue
         rows.append(
             AutocolorRow(
@@ -96,3 +103,28 @@ def build_autocolor_plan(
             continue
         ops.append(OpSetInputColorSpace(clip=name, value=result.target))
     return build_plan(ops, skips), rows
+
+
+def _matches_target(clip: PoolClipHandle, current: str, target: str | None) -> tuple[bool, str | None]:
+    """Idempotency check including Resolve's hybrid-write readback normalization.
+
+    Returns ``(already_correct, skip_note)``.  ``skip_note`` is set only when
+    the state matches the normalized pair but the Input Gamma is wrong — a
+    gamma cannot be fixed through the API (standalone writes are refused), so
+    the row is skipped with an explicit manual-action reason instead of a
+    write that would silently keep the wrong gamma.
+    """
+    if target is None:
+        return False, None
+    if current == target:
+        return True, None
+    hybrid = HYBRID_WRITES.get(target)
+    if hybrid is None or current != hybrid[0]:
+        return False, None
+    gamma = clip.get_property(ICS_GAMMA_PROPERTY)
+    if gamma == hybrid[1]:
+        return True, None
+    return False, (
+        f"ICS уже нормализован Resolve в «{hybrid[0]}», но Input Gamma = {gamma!r} — "
+        "гамма отдельно через API не пишется; выставьте пару вручную в UI"
+    )

@@ -196,3 +196,53 @@ def test_cli_scan_families_unknown_id_warning(tmp_path: Path, make_sony_mp4, cap
     assert code == 0
     assert "неизвестное семейство «foo»" in captured.err
     assert "S-Gamut3.Cine/S-Log3" in captured.out
+
+
+def _djmd_mp4(path: Path, mode: int) -> Path:
+    """Minimal djmd-track MP4 whose first protobuf sample carries ``mode``."""
+    color_mode = b"\x08" + bytes([mode])  # ProductMeta.stream_meta.color_mode
+    stream_meta = b"\x22" + bytes([len(color_mode)]) + color_mode
+    sample = b"\x12" + bytes([len(stream_meta)]) + stream_meta
+    stsd_entry = _box(b"djmd", b"\x00" * 6 + b"\x00\x01" + b"\x00" * 70)
+    stsd = _box(b"stsd", b"\x00" * 4 + struct.pack(">I", 1) + stsd_entry)
+    stsz = _box(b"stsz", b"\x00" * 4 + struct.pack(">II", 0, 1) + struct.pack(">I", len(sample)))
+    ftyp = _box(b"ftyp", b"isom")
+    mdat = _box(b"mdat", sample)
+    sample_offset = len(ftyp) + 8
+    stco = _box(b"stco", b"\x00" * 4 + struct.pack(">II", 1, sample_offset))
+    stbl = _box(b"stbl", stsd + stsz + stco)
+    trak = _box(b"trak", _box(b"mdia", _box(b"minf", stbl)))
+    path.write_bytes(ftyp + mdat + _box(b"moov", trak))
+    return path
+
+
+def test_dlogm_fresh_clip_plans_hybrid_write(tmp_path: Path) -> None:
+    _djmd_mp4(tmp_path / "nano.mp4", 19)  # 19 = D-Log M
+    clip = MockClip("nano.mp4", properties={ICS_PROPERTY: "Rec.709 (Scene)", "Input Gamma": "Rec.709"})
+    plan, rows = build_autocolor_plan(
+        {"nano.mp4": clip}, {"nano.mp4": str(tmp_path / "nano.mp4")}, only_empty=False
+    )
+    ops = [op for op in plan.ops if isinstance(op, OpSetInputColorSpace)]
+    assert len(ops) == 1 and ops[0].value == "DJI D-Gamut"  # bare gamut → separate-mode hybrid write
+
+
+def test_dlogm_idempotent_after_hybrid_write(tmp_path: Path) -> None:
+    """Resolve normalizes the ICS readback to the pair name; IG stays Rec.709."""
+    _djmd_mp4(tmp_path / "nano.mp4", 19)
+    clip = MockClip("nano.mp4", properties={ICS_PROPERTY: "DJI D-Gamut/D-Log", "Input Gamma": "Rec.709"})
+    plan, rows = build_autocolor_plan(
+        {"nano.mp4": clip}, {"nano.mp4": str(tmp_path / "nano.mp4")}, only_empty=False
+    )
+    assert plan.ops == []
+    assert rows[0].skip_reason == "уже верно"
+
+
+def test_dlogm_normalized_pair_with_wrong_gamma_is_skipped(tmp_path: Path) -> None:
+    """Pair-preset D-Log state must not be mistaken for the hybrid target."""
+    _djmd_mp4(tmp_path / "nano.mp4", 19)
+    clip = MockClip("nano.mp4", properties={ICS_PROPERTY: "DJI D-Gamut/D-Log", "Input Gamma": "DJI D-Log"})
+    plan, rows = build_autocolor_plan(
+        {"nano.mp4": clip}, {"nano.mp4": str(tmp_path / "nano.mp4")}, only_empty=False
+    )
+    assert plan.ops == []
+    assert "гамма отдельно через API не пишется" in (rows[0].skip_reason or "")

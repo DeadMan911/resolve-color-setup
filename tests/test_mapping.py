@@ -54,3 +54,17 @@ def test_incomplete_skipped() -> None:
 def test_not_detected() -> None:
     res = map_detection(Detection(None, None, None, None))
     assert res.target is None and "не обнаружен" in (res.skip_reason or "")
+
+
+def test_dlog2_pair_mapping_is_explicit() -> None:
+    """D-Log2: write-probed live on Resolve 21.2.1 (no sample file yet)."""
+    res = map_detection(Detection("DJI", "d-log2", "d-gamut2", "dji-djmd"))
+    assert res.target == "DJI D-Gamut2/D-Log2" and res.skip_reason is None
+
+
+def test_unconfirmed_dji_profiles_skip_with_reason() -> None:
+    for gamma in ("d-cinelike", "hlg"):
+        det = map_detection(
+            Detection("DJI", gamma, "d-gamut" if gamma == "d-cinelike" else "bt2020", "dji-djmd")
+        )
+        assert det.target is None and "не подтверждён" in (det.skip_reason or "")

@@ -57,8 +57,11 @@ telemetry_parser/matplotlib/exiftool.
   - **Panasonic** — P2 `ClipMain` XML в `meta/xml ` (`CaptureGamma/CaptureGamut`),
     запись `Panasonic V-Gamut/V-Log` подтверждена живьём;
   - **DJI** — `moov/meta` keys (`com.dji.camera.ColorGammaSxS`) и `djmd` protobuf
-    (`stream_meta.color_mode`), запись `DJI D-Gamut/D-Log` (Pocket 4P) и
-    `DJI D-Gamut` (Pocket 3/Osmo Nano D-Log M) подтверждены живьём.
+    (`stream_meta.color_mode`). Два протокола записи: D-Log → парная строка
+    `DJI D-Gamut/D-Log` (общий режим, Resolve сам ставит IG `DJI D-Log`);
+    D-Log M → гибрид `DJI D-Gamut` (отдельный режим; readback нормализуется
+    к имени пары, IG остаётся `Rec.709`). D-Log2 → `DJI D-Gamut2/D-Log2`
+    (write-probe; файла-образца пока нет).
   - **Blackmagic RAW** — слейт в хвостовом `moov/meta` (`viewing_gamma`,
     `viewing_bmdgen`): только детект, запись не нужна — Resolve выводит
     поколение из этих же тегов (проверено: ICS `Broadcast Film Gen 4`,

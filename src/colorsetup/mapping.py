@@ -14,7 +14,14 @@ from typing import Final
 
 from .detect import Detection
 
-__all__ = ["PROFILE_TO_ICS", "SKIP_REASONS", "STANDARD_GAMMAS", "map_detection", "MappingResult"]
+__all__ = [
+    "HYBRID_WRITES",
+    "PROFILE_TO_ICS",
+    "SKIP_REASONS",
+    "STANDARD_GAMMAS",
+    "map_detection",
+    "MappingResult",
+]
 
 PROFILE_TO_ICS: Final[dict[tuple[str, str], str]] = {
     ("s-log3-cine", "s-gamut3-cine"): "S-Gamut3.Cine/S-Log3",
@@ -31,6 +38,15 @@ PROFILE_TO_ICS: Final[dict[tuple[str, str], str]] = {
     # DJI D-Log M: Resolve 21.2 accepts ICS="DJI D-Gamut" and auto-sets IG="Rec.709"
     # (live-verified 2026-12-08 on Osmo Pocket 3 + Osmo Nano). No standalone ICS.
     ("d-log-m", "d-gamut"): "DJI D-Gamut",
+}
+# Hybrid (bare-gamut) write targets: Resolve takes them only in separate mode
+# (separateColorSpaceAndGamma=1), normalizes the ICS readback to the pair name
+# and leaves Input Gamma untouched — so the gamma must already be the expected
+# one (fresh imports carry Rec.709).  Verified live 2026-12-08: combined-mode
+# write of "DJI D-Gamut" is rejected; separate-mode write is accepted.
+HYBRID_WRITES: Final[dict[str, tuple[str, str]]] = {
+    # target ICS -> (Resolve readback normalization, expected Input Gamma)
+    "DJI D-Gamut": ("DJI D-Gamut/D-Log", "Rec.709"),
 }
 STANDARD_GAMMAS: Final[frozenset[str]] = frozenset({"rec709", "rec-709", "bt709"})
 # Profiles that are proven but must not be written, with the reason the report
