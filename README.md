@@ -3,6 +3,7 @@
 [![version](https://img.shields.io/badge/version-0.1.0--dev-blue)]()
 [![platform](https://img.shields.io/badge/platform-macOS%2015%2B%20Apple%20Silicon-black)]()
 [![resolve](https://img.shields.io/badge/DaVinci%20Resolve-19.1%2B%20Studio-9c0)]()
+[![changelog](https://img.shields.io/badge/changelog-CHANGELOG.md-7eaaeb)](CHANGELOG.md)
 
 **EN:** ColorSetup assigns **Input Color Space / Input Gamma** to DaVinci Resolve
 media-pool clips by reading the *video file's own container metadata* — no
@@ -35,6 +36,12 @@ guessing, no filename hacks. PySide6 GUI + CLI, ledger with undo.
 | colr/CICP | ISO 23001-8 + QuickTime `colr` (`nclc`/`nclx`) | только детект — всё, кроме Rec.709, идёт в skip | ⚠️ **не протестировано на живом файле** (по официальной спецификации) |
 
 Canon / Fujifilm — ждут живых образцов (T2, выключены в GUI).
+
+## История изменений / Changelog
+
+См. [CHANGELOG.md](CHANGELOG.md) — каждая версия GitHub-релизов дублируется там
+(RU+EN) / See [CHANGELOG.md](CHANGELOG.md) — every GitHub release is mirrored
+there (RU+EN).
 
 ## Принципы
 

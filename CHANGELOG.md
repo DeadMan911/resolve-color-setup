@@ -1,0 +1,88 @@
+# Changelog / История изменений
+
+Формат — [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/); версии соответствуют
+GitHub-релизам (тэги). Каждый релиз дополняет этот файл / Format follows Keep a Changelog;
+versions match GitHub releases (tags). Every release updates this file.
+
+## [Unreleased / В разработке]
+
+### Планируется / Planned
+- Sony `S-Gamut3/S-Log3` и `S-Gamut/S-Log2` — end-to-end живые пробы записи
+- DJI D-Log2 — живой образец; colr/CICP — полный живой цикл (запись HDR)
+- DJI Pocket 3 (без mp4 keys): WB/объектив из djmd frame-метаданных
+- Canon / Fujifilm — детекторы T2 (ждут живых образцов)
+- DMG с подписью Developer ID + нотаризация (сейчас ad-hoc)
+- Windows-порт
+
+## [0.2.1-dev] — 2026-12-08
+
+### RU
+- **Инспектор файла** — клик по строке в «Видеофайлы» открывает плавающую панель:
+  Съёмка (WB, объектив, ISO, дата — лениво из контейнера), Формат (кодек, разрешение,
+  FPS, длительность, битность + субдискретизация, контейнер, средний битрейт), Камера,
+  Цвет (текущий ICS, профиль, действие/причина); «Копировать всё»
+- **Теги контейнера (colr/CICP)** — новый источник профиля (ISO 23001-8 + QuickTime):
+  Blackmagic .mov, Atomos, iPhone ProRes/HEVC. `Rec.2020 (Scene)` подтверждено живьём;
+  HLG/PQ — честный skip. Семейство помечено как не полностью протестированное
+- **DMG** с двуязычной (RU/EN) HTML-инструкцией по установке
+- Гейт-аудит qwen4-max: P1 — порядок детекторов (colr маскировал vendor-профили) —
+  исправлен + регрессионный тест; EN-словарь дополнен и покрыт тестом полноты;
+  Undo заблокирован при tamper наряду с Apply
+- Маппинг Rec.2020 SDR (`Rec.2020 (Scene)`) — живая проверка на iPhone HDR-образце
+
+### EN
+- **File inspector** — click a video-file row for a floating panel: Capture (WB, lens,
+  ISO, date — lazy container read), Format (codec, resolution, FPS, duration, bit depth
+  + chroma sampling, container, avg bitrate), Camera, Colour (current ICS, detected
+  profile, action/reason); “Copy all”
+- **Container tags (colr/CICP)** — new profile source (ISO 23001-8 + QuickTime):
+  Blackmagic .mov, Atomos, iPhone ProRes/HEVC. `Rec.2020 (Scene)` verified live;
+  HLG/PQ honest skip. Family marked not fully live-tested
+- **DMG** with a bilingual (RU/EN) HTML install guide
+- qwen4-max gate audit: P1 — detector order (colr masked vendor profiles) — fixed with
+  a regression test; EN dictionary completed with a coverage test; Undo now blocked on
+  tamper alongside Apply
+- Rec.2020 SDR mapping (`Rec.2020 (Scene)`) — live-verified on an iPhone HDR sample
+
+## [0.2.0-dev] — 2026-12-08
+
+### RU
+- **Инспектор метаданных** — первая версия плавающей панели (Съёмка/Формат/Камера/Цвет)
+- **colr/CICP-детектор** — спекционный, только детект (HDR → skip)
+- **RU/EN переключатель** — живой перевод, без перезапуска (display-layer словарь)
+- **О программе** — окно с версией, назначением и ссылками (репозиторий, релизы,
+  SteadyTakes)
+- **Защита целостности** — бандл проверяет ad-hoc подпись; повреждение → блокировка записи
+- Только видеофайлы в превью/скане (таймлайны/стиллы/аудио отфильтрованы)
+- Переподключение сессии при смене проекта (лечит «нет пути к файлу»)
+- Компактная редакция текстов GUI; версиональные папки сборок `tools/builds/v<версия>/`
+
+### EN
+- **Metadata inspector** — first version of the floating panel (Capture/Format/Camera/
+  Colour)
+- **colr/CICP detector** — spec-derived, detection-only (HDR → skip)
+- **RU/EN switch** — live retranslation, no restart (display-layer dictionary)
+- **About window** — version, purpose, links (repository, releases, SteadyTakes)
+- **Integrity gate** — the bundle verifies its ad-hoc signature; tamper blocks writes
+- Video files only in preview/scan (timelines/stills/audio filtered out)
+- Session reconnect on project switch (fixes “no file path” rows)
+- Compact GUI copy revision; version-scoped build folders `tools/builds/v<version>/`
+
+## [0.1.0-dev] — 2026-12-08
+
+### RU
+- Первая сборка GUI (Gate 2): окно по макету v3, QSettings, воркеры, версионный гейт
+- Детект Sony NRT XML + маппинг ICS + планировщик + слой записи (guard/mode-switch/
+  ledger/revert) + CLI `scan|preview|apply|undo`
+- Живая проверка вендоров: Sony a7S III (`S-Gamut3.Cine/S-Log3`), Panasonic GH7
+  (`Panasonic V-Gamut/V-Log`), DJI D-Log (`DJI D-Gamut/D-Log`), BRAW (детект слейта)
+- Гибридная запись DJI D-Log M: ICS `DJI D-Gamut` (отдельный режим) + IG `Rec.709`
+- Честный skip для DJI D-Log M / Cinelike / HLG и «Project»-значения
+
+### EN
+- First GUI build (Gate 2): mockup-v3 window, QSettings, workers, version gate
+- Sony NRT XML detection + ICS mapping + planner + write layer (guard/mode-switch/
+  ledger/revert) + CLI `scan|preview|apply|undo`
+- Live vendor verification: Sony a7S III, Panasonic GH7, DJI D-Log, BRAW slate
+- DJI D-Log M hybrid write: ICS `DJI D-Gamut` (separate mode) + IG `Rec.709`
+- Honest skips for DJI D-Log M / Cinelike / HLG and the “Project” value
