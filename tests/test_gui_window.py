@@ -9,7 +9,14 @@ from typing import Any
 
 import pytest
 from PySide6.QtCore import QSettings
-from PySide6.QtWidgets import QApplication, QCheckBox, QComboBox, QPushButton, QTableWidget
+from PySide6.QtWidgets import (  # noqa: F401
+    QApplication,
+    QCheckBox,
+    QComboBox,
+    QLabel,
+    QPushButton,
+    QTableWidget,
+)
 
 from colorsetup.app.settings import GuiSettings
 from colorsetup.app.window import MainWindow
@@ -230,7 +237,7 @@ def test_undo_restores_previous_value(qapp: QApplication, tmp_path: Path) -> Non
     window.close()
 
 
-def test_language_switch_retranslates(tmp_path: Path) -> None:
+def test_language_switch_retranslates(qapp: QApplication, tmp_path: Path) -> None:
     window, _clip, _project = _make_window(tmp_path)
     combo = window.findChild(QComboBox, "languageCombo")
     assert combo is not None
@@ -242,3 +249,17 @@ def test_language_switch_retranslates(tmp_path: Path) -> None:
     # back to Russian
     combo.setCurrentIndex(0)
     assert _button(window, "scanButton").text() == "Сканировать"
+
+
+def test_idle_status_reflects_write_state(qapp: QApplication, tmp_path: Path) -> None:
+    """The status bar must not claim writes are off when they are enabled."""
+    status = lambda window: window.findChild(QLabel, "statusText").text()  # noqa: E731
+
+    window, _clip, _project = _make_window(tmp_path)
+    assert "запись отключена" in status(window)
+
+    window, _clip, _project = _make_window(tmp_path, apply_enabled=True, dry_run=True)
+    assert "отчёт без записи" in status(window)
+
+    window, _clip, _project = _make_window(tmp_path, apply_enabled=True, dry_run=False)
+    assert "пишет ICS/IG" in status(window)

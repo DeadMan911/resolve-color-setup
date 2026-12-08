@@ -86,7 +86,7 @@ def detect(
             continue
         if result.detected:
             return result
-    return Detection(None, None, None, None, f"профиль не обнаружен (активные семейства: {labels})")
+    return Detection(None, None, None, None, f"профиль не найден (семейства: {labels})")
 
 
 # ---- built-in vendors (import order = priority) ---------------------------

@@ -16,7 +16,7 @@ from pathlib import Path
 from . import detect as detect_mod
 from .detect.registry import FAMILIES, FamilyStatus
 from .mapping import map_detection
-from .plan import AutocolorRow, build_autocolor_plan, video_clips
+from .plan import VIDEO_SUFFIXES, AutocolorRow, build_autocolor_plan, video_clips
 from .pool_write import (
     ExecutionReport,
     PoolSession,
@@ -25,8 +25,6 @@ from .pool_write import (
 )
 
 __all__ = ["LedgerStore", "main", "scan_folder", "preview", "apply", "undo"]
-
-_VIDEO_SUFFIXES = frozenset({".mp4", ".mov", ".mxf", ".braw", ".mxs"})
 
 
 @dataclass
@@ -67,7 +65,7 @@ def scan_folder(
     """Detect capture profiles under paths (no Resolve needed)."""
     rows: list[AutocolorRow] = []
     for p in paths:
-        files = [p] if p.is_file() else sorted(q for q in p.rglob("*") if q.suffix.lower() in _VIDEO_SUFFIXES)
+        files = [p] if p.is_file() else sorted(q for q in p.rglob("*") if q.suffix.lower() in VIDEO_SUFFIXES)
         for f in files:
             det = detect_mod.detect(f, enabled_families=enabled_families)
             res = map_detection(det)

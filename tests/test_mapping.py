@@ -53,7 +53,7 @@ def test_incomplete_skipped() -> None:
 
 def test_not_detected() -> None:
     res = map_detection(Detection(None, None, None, None))
-    assert res.target is None and "не обнаружен" in (res.skip_reason or "")
+    assert res.target is None and "не найден" in (res.skip_reason or "")
 
 
 def test_dlog2_pair_mapping_is_explicit() -> None:

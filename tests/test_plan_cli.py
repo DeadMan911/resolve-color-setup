@@ -8,7 +8,8 @@ from pathlib import Path
 from typing import Any
 
 from colorsetup import cli
-from colorsetup.plan import build_autocolor_plan
+from colorsetup.detect import Detection
+from colorsetup.plan import build_autocolor_plan, video_clips
 from colorsetup.pool_write import ICS_PROPERTY, OpSetInputColorSpace, PoolSession
 
 _XML = (
@@ -246,3 +247,42 @@ def test_dlogm_normalized_pair_with_wrong_gamma_is_skipped(tmp_path: Path) -> No
     )
     assert plan.ops == []
     assert "гамма отдельно через API не пишется" in (rows[0].skip_reason or "")
+
+
+def test_video_clips_type_matrix() -> None:
+    """Real Resolve Type values: only video media is plannable (live 2026-12-08)."""
+    clips = {
+        "video.mp4": MockClip("video.mp4", properties={"Type": "Video"}),
+        "cam.MP4": MockClip("cam.MP4", properties={"Type": "Video + Audio"}),
+        "timeline": MockClip("timeline", properties={"Type": "Timeline"}),
+        "still.png": MockClip("still.png", properties={"Type": "Still"}),
+        "voice.wav": MockClip("voice.wav", properties={"Type": "Audio"}),
+        "proxy.mov": MockClip("proxy.mov", properties={}),  # no Type → suffix fallback
+        "audio_track.mp4": MockClip("audio_track.mp4", properties={}),  # no Type, suffix passes
+        "master.r3d": MockClip("master.r3d", properties={}),
+    }
+    kept = video_clips(clips)
+    assert set(kept) == {"video.mp4", "cam.MP4", "proxy.mov", "audio_track.mp4"}
+
+
+def test_video_clips_type_priority_over_suffix() -> None:
+    """Type wins: a Timeline named like a video file is still excluded."""
+    clips = {"film.mp4": MockClip("film.mp4", properties={"Type": "Timeline"})}
+    assert video_clips(clips) == {}
+
+
+def test_gui_jobs_always_reconnect(tmp_path: Path) -> None:
+    """Project may change between jobs: each job must create a fresh session."""
+    calls: list[int] = []
+
+    def factory() -> PoolSession:
+        calls.append(len(calls))
+        return PoolSession(clips={}, project=None)
+
+    build_autocolor_plan({}, {}, detector=lambda path: Detection(None, None, None, None))  # smoke
+    assert not calls  # planner itself never connects
+    from colorsetup.app import service
+
+    service.scan_pool(factory(), only_empty=False)
+    service.write_pool(factory(), only_empty=False, apply=False)
+    assert len(calls) == 2

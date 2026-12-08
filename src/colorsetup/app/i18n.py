@@ -12,44 +12,38 @@ Selection lives in QSettings (``options/language``), persisted by
 from __future__ import annotations
 
 import re
+from typing import Any
 
 LANGUAGES: tuple[tuple[str, str], ...] = (("ru", "Русский"), ("en", "English"))
 
 _en: dict[str, str] = {
     # window chrome
     "ColorSetup for Resolve": "ColorSetup for Resolve",
-    "Медиапул": "Media pool",
+    "Медиапул": "Media Pool",
     "Resolve не подключён": "Resolve not connected",
     "Resolve подключён": "Resolve connected",
     "ПАРАМЕТРЫ": "OPTIONS",
     "Применять ICS / IG": "Apply ICS / IG",
     "Заполнять только пустые": "Fill only empty fields",
-    "Если выключено: неверные значения исправляются по метаданным файла (Rec.709 → ICS камеры).": "Unchecked: wrong values are also corrected from file metadata"
-    " (Rec.709 → camera ICS).",
+    "Выкл.: неверные исправляются по метаданным (Rec.709 → ICS камеры).": "Off: wrong values are corrected from metadata (Rec.709 → camera ICS)",
     "Без записи (только отчёт)": "Report only (no writes)",
     "ПРОИЗВОДИТЕЛИ КАМЕР": "CAMERA VENDORS",
-    "Производитель доступен, когда распознавание подтверждено на реальном файле.": "A vendor can be enabled only after its detection is"
-    " proven on a real sample file.",
+    "Доступен после подтверждения на реальном файле.": "Enabled after verification on a real file",
     "ВИДЕОФАЙЛЫ": "VIDEO FILES",
-    "Нажмите «Сканировать» — здесь появится список видеофайлов:\n"
-    "файл · текущий ICS · определено из файла · действие или причина": "Press Scan — the list of video files appears here:\n"
-    "file · current ICS · detected from file · action or reason",
+    "Нажмите «Сканировать»\nфайл · ICS · профиль · действие / причина": "Press Scan\nfile · ICS · profile · action / reason",
     "Сканировать": "Scan",
     "Применить": "Apply",
     "Откатить": "Undo",
-    "Сканирование видеофайлов…": "Scanning video files…",
-    "Запись в медиапул…": "Writing to media pool…",
-    "Формирование отчёта…": "Preparing report…",
+    "Сканирование…": "Scanning…",
+    "Запись…": "Writing…",
+    "Отчёт…": "Report…",
     "Откат по журналу…": "Undoing from ledger…",
-    "Журнал записей пуст — откатывать нечего": "Ledger is empty — nothing to undo",
-    "Готово · запись отключена — приложение ничего не меняет в проекте; "
-    "«Сканировать» показывает только отчёт": "Ready · writes are off — the app changes nothing in the project; "
-    "Scan produces a report only",
+    "Журнал пуст — откатывать нечего": "Ledger empty — nothing to undo",
+    "Готово · запись отключена · «Сканировать» — только отчёт": "Ready · writes off · Scan = report only",
     # table
     "Файл": "File",
-    "Текущий ICS": "Current ICS",
-    "Определено из файла": "Detected from file",
-    "Действие / Причина": "Action / Reason",
+    "Профиль": "Profile",
+    "Действие / причина": "Action / reason",
     "(пусто)": "(empty)",
     # row states (plan.py canonical values)
     "уже заполнено": "already set",
@@ -57,7 +51,6 @@ _en: dict[str, str] = {
     "файл не найден на диске": "file not found on disk",
     "стандартный профиль (Rec.709) — не трогаем": "standard profile (Rec.709) — left alone",
     # status fragments
-    "файлов": "files",
     "к записи": "to write",
     "без изменений": "unchanged",
     "отчёт: без записи": "report: nothing written",
@@ -65,21 +58,93 @@ _en: dict[str, str] = {
     " (Resolve refuses to write it)",
     "Ошибка: {message}": "Error: {message}",
     "GUARD: {report.guard_error}": "GUARD: {report.guard_error}",
-    "режим не RCM v2": "not RCM v2 mode",
+    "режим не RCM v2": "not in RCM v2 mode",
     # family hints (registry)
     "готов · NRT XML": "ready · NRT XML",
     "готов · P2 XML (V-Log)": "ready · P2 XML (V-Log)",
     "готов · mp4 keys/djmd": "ready · mp4 keys/djmd",
     "BRAW · Resolve ставит сам": "BRAW · Resolve sets it itself",
     "готов": "ready",
-    "нужен живой образец (T{info.tier})": "needs a live sample (T{info.tier})",
+    "нужен образец (T{info.tier})": "needs a sample (T{info.tier})",
     "Язык интерфейса": "Interface language",
+    # domain skip reasons / errors surfaced in the table and status bar
+    "DJI D-Cinelike: ICS не подтверждён живой проверкой": "DJI D-Cinelike: ICS not verified on a live sample",
+    "HLG/BT.2020: ICS для HLG не подтверждён живой проверкой": "HLG/BT.2020: HLG ICS not verified on a live sample",
+    "клип не найден в медиапуле": "clip not found in media pool",
+    "журнал записей пуст": "ledger is empty",
+    "не удалось переключить separateColorSpaceAndGamma": "failed to switch separateColorSpaceAndGamma",
+    "не удалось включить separateColorSpaceAndGamma": "failed to enable separateColorSpaceAndGamma",
+    "ВНИМАНИЕ: separateColorSpaceAndGamma остался в режиме 0 — верните вручную в Project Settings.": "WARNING: separateColorSpaceAndGamma left at 0 — restore it manually in Project Settings.",
     "поиск профиля выключен (нет активных семейств)": "profile search disabled (no active families)",
 }
 
-# Domain skip reasons composed at runtime: translate the fixed head, keep the
-# vendor-name tail as is.
-_PROFILE_DETECT_RE = re.compile(r"^профиль не обнаружен (\(активные семейства: .*\))$")
+# Domain strings composed at runtime: translate the fixed head, keep the
+# dynamic tail (vendor names, op names, counts).
+_RULES: tuple[tuple[re.Pattern[str], Any], ...] = (
+    (
+        re.compile(r"^BRAW: Resolve сам применяет «(.+)» из метаданных — запись ICS не нужна$"),
+        lambda m: f"BRAW: Resolve applies «{m.group(1)}» from metadata itself — no ICS write needed",
+    ),
+    (
+        re.compile(
+            r"^ICS уже нормализован Resolve в «(.+)», но Input Gamma = (.+) — "
+            r"гамма отдельно через API не пишется; выставьте пару вручную в UI$"
+        ),
+        lambda m: (
+            f"ICS normalized by Resolve to «{m.group(1)}», but Input Gamma = {m.group(2)} — "
+            "gamma cannot be written standalone; set the pair manually in the UI"
+        ),
+    ),
+    (
+        re.compile(r"^профиль не найден \(семейства: (.+)?\)$"),
+        lambda m: f"profile not found (families: {m.group(1) or ''})",
+    ),
+    (
+        re.compile(r"^записано: ops=(\d+/\d+), ошибок=(\d+)$"),
+        lambda m: f"written: ops={m.group(1)}, errors={m.group(2)}",
+    ),
+    (
+        re.compile(r"^dry-run: ops=(\d+/\d+), ошибок=(\d+)$"),
+        lambda m: f"dry-run: ops={m.group(1)}, errors={m.group(2)}",
+    ),
+    (
+        re.compile(r"^(.+): Resolve отклонил операцию (.+)$"),
+        lambda m: f"{m.group(1)}: Resolve rejected {m.group(2)}",
+    ),
+    (
+        re.compile(r"^(.+): Resolve отклонил гибридную запись ICS (.+)$"),
+        lambda m: f"{m.group(1)}: Resolve rejected hybrid ICS write {m.group(2)}",
+    ),
+    (
+        re.compile(r"^(.+): клип недоступен для отката$"),
+        lambda m: f"{m.group(1)}: clip unavailable for undo",
+    ),
+    (
+        re.compile(r"^(.+): исходное значение «Project» вернуть нельзя — (.+)$"),
+        lambda m: f"{m.group(1)}: the original value «Project» cannot be restored — {m.group(2)}",
+    ),
+    (
+        re.compile(r"^(.+): откат ICS не выполнен — (.+)$"),
+        lambda m: f"{m.group(1)}: ICS undo failed — {m.group(2)}",
+    ),
+    (
+        re.compile(r"^(.+): откат ICS в пустое значение не подтверждён API$"),
+        lambda m: f"{m.group(1)}: undo to an empty value is not confirmed by the API",
+    ),
+)
+
+
+def files_word(n: int) -> str:
+    """Localised noun for the scan summary: RU plural forms / EN singular-plural."""
+    if _lang == "en":
+        return "file" if n == 1 else "files"
+    n10, n100 = n % 10, n % 100
+    if n10 == 1 and n100 != 11:
+        return "файл"
+    if 2 <= n10 <= 4 and not 12 <= n100 <= 14:
+        return "файла"
+    return "файлов"
+
 
 _lang = "ru"
 
@@ -100,7 +165,8 @@ def t(text: str) -> str:
     known = _en.get(text)
     if known is not None:
         return known
-    m = _PROFILE_DETECT_RE.match(text)
-    if m:
-        return f"profile not detected {m.group(1)}"
+    for pattern, render in _RULES:
+        m = pattern.match(text)
+        if m:
+            return render(m)
     return text

@@ -34,7 +34,7 @@ ALREADY_CORRECT = "уже верно"
 # for video clips.  Resolve marks the type in GetClipProperty("Type")
 # ("Video" / "Timeline" / "Still" / "Audio"); the suffix check is the fallback
 # for API variants that omit the property.
-_VIDEO_SUFFIXES = frozenset({".mp4", ".mov", ".mxf", ".braw", ".mxs"})
+VIDEO_SUFFIXES = frozenset({".mp4", ".mov", ".mxf", ".braw", ".mxs"})
 
 
 def video_clips(clips: Mapping[str, PoolClipHandle]) -> dict[str, PoolClipHandle]:
@@ -53,7 +53,7 @@ def video_clips(clips: Mapping[str, PoolClipHandle]) -> dict[str, PoolClipHandle
         if clip_type:
             if "video" not in clip_type.lower():
                 continue
-        elif not name.lower().endswith(tuple(_VIDEO_SUFFIXES)):
+        elif not name.lower().endswith(tuple(VIDEO_SUFFIXES)):
             continue
         out[name] = clip
     return out

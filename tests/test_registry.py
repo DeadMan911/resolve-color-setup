@@ -55,7 +55,7 @@ def test_detect_plain_file_names_active_families(tmp_path: Path) -> None:
     path.write_bytes(_box(b"ftyp", b"mp42") + _box(b"mdat", b"\x01" * 8))
     det = detect(path)
     assert not det.detected
-    assert "активные семейства:" in (det.skip_reason or "")
+    assert "семейства:" in (det.skip_reason or "")
     assert "Sony" in (det.skip_reason or "")
 
 

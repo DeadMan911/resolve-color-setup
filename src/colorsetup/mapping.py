@@ -69,7 +69,7 @@ class MappingResult:
 
 def map_detection(det: Detection) -> MappingResult:
     if not det.detected:
-        return MappingResult(None, det.skip_reason or "профиль не обнаружен в файле")
+        return MappingResult(None, det.skip_reason or "профиль не найден в файле")
     if det.gamma and det.gamma.startswith(_BMD_PREFIX):
         label = det.note or det.gamma.replace(_BMD_PREFIX, "").replace("-", " ")
         return MappingResult(

@@ -33,14 +33,14 @@ from ..detect.registry import FAMILIES, FamilyInfo, FamilyStatus
 from ..plan import ALREADY_CORRECT, ALREADY_SET, AutocolorRow
 from ..pool_write import PROJECT_ICS, ExecutionReport, PoolSession
 from . import service
-from .i18n import LANGUAGES, set_language, t
+from .i18n import LANGUAGES, files_word, set_language, t
 from .settings import GuiSettings
 from .theme import SUCCESS, TEXT_FAINT, TEXT_MUTED
 from .workers import FunctionWorker
 
 __all__ = ["MainWindow"]
 
-TABLE_HEADERS = ("Файл", "Текущий ICS", "Определено из файла", "Действие / Причина")
+TABLE_HEADERS = ("Файл", "ICS", "Профиль", "Действие / причина")
 
 
 class _Card(QFrame):
@@ -93,17 +93,15 @@ _READY_HINTS = {
 def _family_hint(family_id: str, info: FamilyInfo) -> str:
     if info.status is FamilyStatus.READY:
         return t(_READY_HINTS.get(family_id, "готов"))
-    return t("нужен живой образец (T{info.tier})").format(info=info)
+    return t("нужен образец (T{info.tier})").format(info=info)
 
 
 def _row_summary(rows: list[AutocolorRow]) -> str:
     planned = sum(1 for row in rows if row.planned)
     already = sum(1 for row in rows if row.skip_reason in (ALREADY_SET, ALREADY_CORRECT))
     skipped = len(rows) - planned - already
-    return (
-        f"{len(rows)} {t('клипов')}: {planned} {t('к записи')} · "
-        f"{already} {t('без изменений')} · {skipped} skip"
-    )
+    word = files_word(len(rows))
+    return f"{len(rows)} {word}: {planned} {t('к записи')} · {already} {t('без изменений')} · {skipped} skip"
 
 
 class MainWindow(QWidget):
@@ -186,7 +184,7 @@ class MainWindow(QWidget):
         self._only_empty.setObjectName("onlyEmpty")
         layout.addWidget(_indent(self._only_empty, 22))
         self._correction_note = _label(
-            "Если выключено: неверные значения исправляются по метаданным файла (Rec.709 → ICS камеры).",
+            "Выкл.: неверные исправляются по метаданным (Rec.709 → ICS камеры).",
             "meta",
         )
         self._correction_note.setWordWrap(True)
@@ -221,9 +219,7 @@ class MainWindow(QWidget):
             self._family_boxes[family_id] = box
             self._family_hints[family_id] = hint
 
-        self._family_note = _label(
-            "Производитель доступен, когда распознавание подтверждено на реальном файле.", "meta"
-        )
+        self._family_note = _label("Доступен после подтверждения на реальном файле.", "meta")
         self._family_note.setWordWrap(True)
         layout.addWidget(self._family_note)
         layout.addStretch(1)
@@ -254,8 +250,7 @@ class MainWindow(QWidget):
 
         self._stack = QStackedLayout()
         self._empty_state = _label(
-            "Нажмите «Сканировать» — здесь появится список видеофайлов:\n"
-            "файл · текущий ICS · определено из файла · действие или причина",
+            "Нажмите «Сканировать»\nфайл · ICS · профиль · действие / причина",
             "emptyState",
             align=Qt.AlignmentFlag.AlignCenter,
         )
@@ -337,19 +332,10 @@ class MainWindow(QWidget):
         self._master.setText(t("Применять ICS / IG"))
         self._only_empty.setText(t("Заполнять только пустые"))
         self._dry_run.setText(t("Без записи (только отчёт)"))
-        self._correction_note.setText(
-            t("Если выключено: неверные значения исправляются по метаданным файла (Rec.709 → ICS камеры).")
-        )
-        self._family_note.setText(
-            t("Производитель доступен, когда распознавание подтверждено на реальном файле.")
-        )
+        self._correction_note.setText(t("Выкл.: неверные исправляются по метаданным (Rec.709 → ICS камеры)."))
+        self._family_note.setText(t("Доступен после подтверждения на реальном файле."))
         self._language_label.setText(t("Язык интерфейса"))
-        self._empty_state.setText(
-            t(
-                "Отсканируйте медиапул — здесь появится превью:\n"
-                "клип · текущий ICS · детект · план или причина skip"
-            )
-        )
+        self._empty_state.setText(t("Нажмите «Сканировать»\nфайл · ICS · профиль · действие / причина"))
         self._table.setHorizontalHeaderLabels([t(h) for h in TABLE_HEADERS])
         self._scan_button.setText(t("Сканировать"))
         self._apply_button.setText(t("Применить"))
@@ -362,8 +348,9 @@ class MainWindow(QWidget):
             if self._chip.text() in (state, t(state)):
                 self._chip.setText(t(state))
                 break
-        if not self._rows:
-            self._set_status(self._idle_status())
+        if self._rows:
+            self._fill_table(self._rows)  # re-render existing rows in the new language
+        self._set_status(self._idle_status())
 
     def _on_toggle(self) -> None:
         self._persist_settings()
@@ -382,14 +369,13 @@ class MainWindow(QWidget):
     def _on_scan(self) -> None:
         only_empty = self._settings.only_empty
         families = self._settings.enabled_families()
-        self._set_busy(True, t("Сканирование видеофайлов…"))
+        self._set_busy(True, t("Сканирование…"))
 
         def job() -> tuple[PoolSession, list[AutocolorRow]]:
             # Always reconnect: the operator may have switched projects in
             # Resolve since the last scan; a cached session would show stale
             # clips and "no file path" rows.
             session = self._session_factory()
-            self._session = session
             return session, service.scan_pool(session, only_empty=only_empty, enabled_families=families)
 
         self._start_worker(job, self._scan_done, self._worker_failed)
@@ -400,7 +386,7 @@ class MainWindow(QWidget):
         apply = not self._settings.dry_run
         only_empty = self._settings.only_empty
         families = self._settings.enabled_families()
-        self._set_busy(True, t("Запись в медиапул…") if apply else t("Формирование отчёта…"))
+        self._set_busy(True, t("Запись…") if apply else t("Отчёт…"))
 
         def job() -> tuple[PoolSession, ExecutionReport, list[AutocolorRow]]:
             session = self._session_factory()  # fresh: project may have changed
@@ -417,7 +403,7 @@ class MainWindow(QWidget):
     def _on_undo(self) -> None:
         ledger_rows = self._ledger.load()
         if not ledger_rows:
-            self._set_status(t("Журнал записей пуст — откатывать нечего"))
+            self._set_status(t("Журнал пуст — откатывать нечего"))
             return
         only_empty = self._settings.only_empty
         families = self._settings.enabled_families()
@@ -535,10 +521,11 @@ class MainWindow(QWidget):
         self._chip.setText(chip)
 
     def _idle_status(self) -> str:
-        return t(
-            "Готово · запись отключена — приложение ничего не меняет в проекте; "
-            "«Сканировать» показывает только отчёт"
-        )
+        if not self._settings.apply_enabled:
+            return t("Готово · запись отключена · «Сканировать» — только отчёт")
+        if self._settings.dry_run:
+            return t("Готово · запись включена · «Применить» — отчёт без записи")
+        return t("Готово · запись включена · «Применить» пишет ICS/IG (с журналом)")
 
     def _set_status(self, text: str) -> None:
         tooltip = "\n".join(self._compat_warnings)
@@ -561,6 +548,7 @@ class MainWindow(QWidget):
         self._scan_button.setEnabled(not busy)
         self._apply_button.setEnabled(master and has_plan and not busy)
         self._undo_button.setEnabled(not busy and self._ledger_has_rows())
+        self._language.setEnabled(not busy)
         self._set_accent(self._scan_button, not has_plan)
         self._set_accent(self._apply_button, has_plan and master)
         for family_id, box in self._family_boxes.items():
