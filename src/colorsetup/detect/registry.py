@@ -41,7 +41,7 @@ FAMILIES: Mapping[str, FamilyInfo] = {
     # colr/CICP: generic container colour tags (ISO/IEC 23001-8, QuickTime
     # File Format) — Blackmagic .mov, Atomos, iPhone ProRes. Spec-derived,
     # NOT verified on a live sample: detection only, mappings never write.
-    "colr": FamilyInfo("colr", "Универсальные теги файла", 1, FamilyStatus.READY, True),
+    "colr": FamilyInfo("colr", "Теги контейнера", 1, FamilyStatus.READY, True),
     "canon": FamilyInfo("canon", "Canon", 2, FamilyStatus.NEEDS_SAMPLE, False),
     "fujifilm": FamilyInfo("fujifilm", "Fujifilm", 2, FamilyStatus.NEEDS_SAMPLE, False),
 }

@@ -66,7 +66,7 @@ _en: dict[str, str] = {
     "готов · mp4 keys/djmd": "ready · mp4 keys/djmd",
     "BRAW · Resolve ставит сам": "BRAW · Resolve sets it itself",
     "контейнер · ISO 23001-8": "container · ISO 23001-8",
-    "Универсальные теги файла": "Generic file tags",
+    "Теги контейнера": "Container tags",
     "готов": "ready",
     "нужен образец (T{info.tier})": "needs a sample (T{info.tier})",
     "О программе": "About",

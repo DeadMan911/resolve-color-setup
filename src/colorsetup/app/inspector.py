@@ -60,9 +60,7 @@ _FORMAT_KEYS: tuple[tuple[str, str], ...] = (
     ("Frames", "Кадров"),
     ("Data Level", "Data Level"),
 )
-_CAPTURE_KEYS: tuple[tuple[str, str], ...] = (
-    ("Camera Aperture", "Апертура"),
-)
+_CAPTURE_KEYS: tuple[tuple[str, str], ...] = (("Camera Aperture", "Апертура"),)
 _CAMERA_KEYS: tuple[tuple[str, str], ...] = (
     ("Camera Manufacturer", "Производитель"),
     ("Camera Type", "Модель"),
@@ -92,7 +90,6 @@ class MetadataInspector(QDialog):
             f"QDialog {{ background: {SURFACE}; color: {TEXT}; }}"
             f"QLabel {{ color: {TEXT}; }}"
             f"QLabel.meta {{ color: {TEXT_FAINT}; }}"
-
         )
 
         root = QVBoxLayout(self)
@@ -102,7 +99,6 @@ class MetadataInspector(QDialog):
         self._title = QLabel("")
         self._title.setProperty("class", "title")
         root.addWidget(self._title)
-
 
         self._body = QWidget()
         self._body_layout = QVBoxLayout(self._body)

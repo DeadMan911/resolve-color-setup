@@ -218,12 +218,27 @@ def test_unknown_colr_codes_are_not_guessed(tmp_path: Path) -> None:
 
 def test_codec_details_hvcc_bit_depth_and_chroma(tmp_path: Path) -> None:
     """ISO 14496-15 config record: chromaFormat=1 (4:2:0), depth 10 (live-verified)."""
-    hvc_body = bytes.fromhex("012220000000000000000096f000fcfdfafa00000f03200001002240010c01")
+    # ISO 14496-15 HEVCDecoderConfigurationRecord: profile_idc=34 (Main10),
+    # level 150, chromaFormat=1 (4:2:0), bitDepthLumaMinus8=2 (10 bits).
+    hvc_body = (
+        bytes([0x01, 0x22])
+        + b"\x20\x00\x00\x00"  # profile compatibility
+        + b"\x00" * 6  # constraint flags
+        + bytes([0x96])  # level 150
+        + b"\xf0\x00"  # min spatial segmentation
+        + b"\xfc"  # parallelism type
+        + bytes([0xFD])  # chromaFormat = 1 → 4:2:0
+        + bytes([0xFA])  # bitDepthLumaMinus8 = 2 → 10 bits
+        + bytes([0xFA])  # bitDepthChromaMinus8 = 2
+        + b"\x00\x00"  # avg frame rate
+        + b"\x0f\x03"  # flags + numOfArrays
+    )
     hvc = _box(b"hvcC", hvc_body)
     hvc1 = _box(b"hvc1", b"\x00" * 78 + hvc)
     stsd = _box(b"stsd", b"\x00" * 4 + struct.pack(">I", 1) + hvc1)
     stbl = _box(b"stbl", stsd)
-    trak = _box(b"trak", _box(b"mdia", _box(b"hdlr", b"\x00" * 8 + b"vide" + b"\x00" * 12) + _box(b"minf", stbl)))
+    mdia = _box(b"mdia", _box(b"hdlr", b"\x00" * 8 + b"vide" + b"\x00" * 12) + _box(b"minf", stbl))
+    trak = _box(b"trak", mdia)
     path = tmp_path / "dji.mov"
     path.write_bytes(_box(b"ftyp", b"isom") + _box(b"mdat", b"\x00" * 16) + _box(b"moov", trak))
 
@@ -238,7 +253,8 @@ def test_codec_details_ignores_audio_tracks(tmp_path: Path) -> None:
     mp4a = _box(b"mp4a", b"\x00" * 78 + _box(b"hvcC", bytes(24)))
     stsd = _box(b"stsd", b"\x00" * 4 + struct.pack(">I", 1) + mp4a)
     stbl = _box(b"stbl", stsd)
-    trak = _box(b"trak", _box(b"mdia", _box(b"minf", _box(b"hdlr", b"\x00" * 8 + b"soun" + b"\x00" * 12) + stbl)))
+    mdia = _box(b"mdia", _box(b"minf", _box(b"hdlr", b"\x00" * 8 + b"soun" + b"\x00" * 12) + stbl))
+    trak = _box(b"trak", mdia)
     path = tmp_path / "audio.mov"
     path.write_bytes(_box(b"ftyp", b"isom") + _box(b"moov", trak))
 

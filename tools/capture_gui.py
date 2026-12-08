@@ -58,8 +58,13 @@ def _qt_meta(names: list[str], values: list[str]) -> bytes:
 
 
 def _dji_keys_mp4(path: Path) -> Path:
-    names = ["com.dji.camera.CameraModel", "com.dji.camera.LensType", "com.dji.camera.ColorGammaSxS",
-             "com.dji.camera.WhiteBalanceKelvin", "com.dji.camera.WhiteBalanceTintCc"]
+    names = [
+        "com.dji.camera.CameraModel",
+        "com.dji.camera.LensType",
+        "com.dji.camera.ColorGammaSxS",
+        "com.dji.camera.WhiteBalanceKelvin",
+        "com.dji.camera.WhiteBalanceTintCc",
+    ]
     values = ["PP-041", "20mm F2", "D-Log", "6180", "24"]
     moov = _box(b"moov", _qt_meta(names, values))
     path.write_bytes(_box(b"ftyp", b"isom") + _box(b"mdat", b"\x00" * 16) + moov)
@@ -67,14 +72,16 @@ def _dji_keys_mp4(path: Path) -> Path:
 
 
 def _gh7_p2_mp4(path: Path) -> Path:
-    xml = (b"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\" ?>"
-           b"<ClipMain xmlns=\"urn:schemas-Professional-Plug-in:Semi-Pro:ClipMetadata:v1.0\">"
-           b"<AcquisitionMetadata xmlns=\"urn:schemas-Professional-Plug-in:P2:CameraMetadata:v1.2\">"
-           b"<CameraUnitMetadata><Gamma><CaptureGamma>V-Log</CaptureGamma></Gamma>"
-           b"<Gamut><CaptureGamut>V-Gamut</CaptureGamut></Gamut></CameraUnitMetadata>"
-           b"</AcquisitionMetadata>"
-           b"<CreationDate>2025-03-11T10:18:29+08:00</CreationDate>"
-           b"<ISOSensitivity>1250</ISOSensitivity></ClipMain>")
+    xml = (
+        b'<?xml version="1.0" encoding="UTF-8" standalone="no" ?>'
+        b'<ClipMain xmlns="urn:schemas-Professional-Plug-in:Semi-Pro:ClipMetadata:v1.0">'
+        b'<AcquisitionMetadata xmlns="urn:schemas-Professional-Plug-in:P2:CameraMetadata:v1.2">'
+        b"<CameraUnitMetadata><Gamma><CaptureGamma>V-Log</CaptureGamma></Gamma>"
+        b"<Gamut><CaptureGamut>V-Gamut</CaptureGamut></Gamut></CameraUnitMetadata>"
+        b"</AcquisitionMetadata>"
+        b"<CreationDate>2025-03-11T10:18:29+08:00</CreationDate>"
+        b"<ISOSensitivity>1250</ISOSensitivity></ClipMain>"
+    )
     meta = _box(b"meta", b"\x00" * 4 + _box(b"xml ", xml))
     path.write_bytes(_box(b"ftyp", b"mp42") + _box(b"mdat", b"\x00" * 16) + meta)
     return path
