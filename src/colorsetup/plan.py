@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from functools import partial
 
 from .detect import Detection, detect
 from .mapping import map_detection
@@ -43,10 +44,15 @@ def build_autocolor_plan(
     paths: Mapping[str, str],
     *,
     only_empty: bool = True,
+    enabled_families: frozenset[str] | None = None,
     detector=None,
 ) -> tuple[PoolWritePlan, list[AutocolorRow]]:
-    """Plan Input Color Space writes for pool clips with known file paths."""
-    probe = detector or detect
+    """Plan Input Color Space writes for pool clips with known file paths.
+
+    ``enabled_families`` restricts the detector registry (None = every
+    registered detector); see :mod:`colorsetup.detect.registry`.
+    """
+    probe = detector or partial(detect, enabled_families=enabled_families)
     ops: list[OpSetInputColorSpace] = []
     rows: list[AutocolorRow] = []
     skips: list[str] = []

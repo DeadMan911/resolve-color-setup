@@ -30,7 +30,7 @@ class MappingResult:
 
 def map_detection(det: Detection) -> MappingResult:
     if not det.detected:
-        return MappingResult(None, "профиль не обнаружен в файле")
+        return MappingResult(None, det.skip_reason or "профиль не обнаружен в файле")
     if det.gamma in STANDARD_GAMMAS:
         return MappingResult(None, "стандартный профиль (Rec.709) — не трогаем")
     if det.gamma is None or det.primaries is None:

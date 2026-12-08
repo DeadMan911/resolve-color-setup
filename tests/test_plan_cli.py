@@ -116,6 +116,16 @@ def test_plan_only_empty_and_mapping(tmp_path: Path) -> None:
     assert any(r.skip_reason == "уже выставлено" for r in rows)
 
 
+def test_plan_respects_enabled_families(tmp_path: Path, make_sony_mp4) -> None:
+    path = make_sony_mp4("a.mp4")
+    clip = MockClip("a.mp4")
+    plan, rows = build_autocolor_plan({"a.mp4": clip}, {"a.mp4": str(path)}, enabled_families=frozenset())
+    ops = [op for op in plan.ops if isinstance(op, OpSetInputColorSpace)]
+    assert ops == []
+    assert rows[0].planned is None
+    assert rows[0].skip_reason and "выключен" in rows[0].skip_reason
+
+
 def test_cli_scan_folder(tmp_path: Path) -> None:
     sony_mp4(tmp_path / "a.mp4")
     (tmp_path / "b.mp4").write_bytes(_box(b"ftyp", b"mp42") + _box(b"mdat", b"\x00" * 8))
@@ -160,3 +170,29 @@ def test_cli_main_scan(tmp_path: Path, capsys) -> None:
     code = cli.main(["scan", str(tmp_path)])
     out = capsys.readouterr().out
     assert code == 0 and "S-Gamut3.Cine/S-Log3" in out
+
+
+def test_cli_scan_families_flag(tmp_path: Path, make_sony_mp4, capsys) -> None:
+    make_sony_mp4("a.mp4")
+    code = cli.main(["scan", "--families", "sony", str(tmp_path)])
+    out = capsys.readouterr().out
+    assert code == 0 and "S-Gamut3.Cine/S-Log3" in out
+
+
+def test_cli_scan_families_needs_sample_warning(tmp_path: Path, make_sony_mp4, capsys) -> None:
+    make_sony_mp4("a.mp4")
+    code = cli.main(["scan", "--families", "dji", str(tmp_path)])
+    captured = capsys.readouterr()
+    assert code == 0
+    assert "живой образец" in captured.err
+    assert "S-Gamut3.Cine/S-Log3" not in captured.out
+    assert "выключен" in captured.out
+
+
+def test_cli_scan_families_unknown_id_warning(tmp_path: Path, make_sony_mp4, capsys) -> None:
+    make_sony_mp4("a.mp4")
+    code = cli.main(["scan", "--families", "foo,sony", str(tmp_path)])
+    captured = capsys.readouterr()
+    assert code == 0
+    assert "неизвестное семейство «foo»" in captured.err
+    assert "S-Gamut3.Cine/S-Log3" in captured.out

@@ -3,7 +3,12 @@
 A detector reads *container/file* metadata (never pixels) and reports the
 capture gamma/primaries it can prove.  Unknown means unknown: detectors return
 ``detected=False`` and the planner skips the clip with a human-readable reason.
-Adding a vendor = one module + one registry entry + tests with a real sample.
+Adding a vendor = one module + one catalog entry + tests with a real sample.
+
+Family gating: ``detect(path, enabled_families={"sony"})`` runs only the
+detectors of the enabled families; ``None`` means every registered detector.
+The GUI maps one checkbox per family (:mod:`registry`), NEEDS_SAMPLE families
+stay disabled until their detector ships and is proven on a live sample.
 """
 
 from __future__ import annotations
@@ -12,7 +17,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final, Protocol
 
-__all__ = ["Detection", "Detector", "REGISTRY", "detect", "register"]
+from .registry import FAMILIES
+
+__all__ = ["Detection", "Detector", "REGISTRY", "detect", "register", "registry"]
 
 
 @dataclass(frozen=True)
@@ -21,6 +28,7 @@ class Detection:
     gamma: str | None
     primaries: str | None
     source: str | None  # e.g. 'nrt' (container NRT XML), 'colr', 'xmp'
+    skip_reason: str | None = None  # why nothing was found (family gating)
 
     @property
     def detected(self) -> bool:
@@ -32,6 +40,7 @@ EMPTY: Final[Detection] = Detection(None, None, None, None)
 
 class Detector(Protocol):
     vendor: str
+    family_id: str
 
     def detect(self, path: Path) -> Detection: ...
 
@@ -48,17 +57,35 @@ def registry() -> tuple[Detector, ...]:
     return tuple(_REGISTRY)
 
 
-def detect(path: str | Path) -> Detection:
-    """First detector that proves a profile wins; otherwise ``EMPTY``."""
+def _family_label(family_id: str) -> str:
+    info = FAMILIES.get(family_id)
+    return info.label if info is not None else family_id
+
+
+def detect(
+    path: str | Path,
+    *,
+    enabled_families: frozenset[str] | None = None,
+) -> Detection:
+    """First detector of an enabled family that proves a profile wins.
+
+    ``enabled_families=None`` runs every registered detector.  When no
+    detector qualifies, the returned ``Detection`` carries a human-readable
+    ``skip_reason`` (search off, or which families were active).
+    """
     p = Path(path)
-    for det in _REGISTRY:
+    active = [det for det in _REGISTRY if enabled_families is None or det.family_id in enabled_families]
+    if not active:
+        return Detection(None, None, None, None, "поиск профиля выключен (нет активных семейств)")
+    labels = ", ".join(_family_label(det.family_id) for det in active)
+    for det in active:
         try:
             result = det.detect(p)
         except OSError:
             continue
         if result.detected:
             return result
-    return EMPTY
+    return Detection(None, None, None, None, f"профиль не обнаружен (активные семейства: {labels})")
 
 
 # ---- built-in vendors (import order = priority) ---------------------------

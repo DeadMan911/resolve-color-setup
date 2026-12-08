@@ -15,6 +15,7 @@ __all__ = ["SonyNrtDetector"]
 
 class SonyNrtDetector:
     vendor = "Sony"
+    family_id = "sony"
 
     def detect(self, path: Path) -> Detection:
         profile = sony_scan.detect_profile(path)
