@@ -80,6 +80,10 @@ _en: dict[str, str] = {
     "ВНИМАНИЕ: подпись приложения нарушена — запись заблокирована. Переустановите .app.": "WARNING: app signature is broken — writes are blocked. Reinstall the .app.",
     # inspector panel
     "Метаданные файла": "File metadata",
+    "СЪЁМКА": "CAPTURE",
+    "Объектив": "Lens",
+    "Апертура": "Aperture",
+    "Дата съёмки": "Recorded",
     "ФАЙЛ": "FILE",
     "ФОРМАТ": "FORMAT",
     "КАМЕРА": "CAMERA",

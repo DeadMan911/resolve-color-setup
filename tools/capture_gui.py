@@ -46,6 +46,40 @@ def _sony_mp4(path: Path) -> Path:
     return path
 
 
+def _qt_meta(names: list[str], values: list[str]) -> bytes:
+    key_entries = b"".join(struct.pack(">I", 8 + len(n)) + b"mdta" + n.encode() for n in names)
+    keys = _box(b"keys", b"\x00" * 4 + struct.pack(">I", len(names)) + key_entries)
+    items = []
+    for index, value in enumerate(values, start=1):
+        data = _box(b"data", struct.pack(">II", 1, 0) + value.encode())
+        items.append(struct.pack(">I", len(data) + 8) + struct.pack(">I", index) + data)
+    ilst = _box(b"ilst", b"".join(items))
+    return _box(b"meta", _box(b"hdlr", b"\x00" * 8 + b"mdta" + b"\x00" * 12) + keys + ilst)
+
+
+def _dji_keys_mp4(path: Path) -> Path:
+    names = ["com.dji.camera.CameraModel", "com.dji.camera.LensType", "com.dji.camera.ColorGammaSxS",
+             "com.dji.camera.WhiteBalanceKelvin", "com.dji.camera.WhiteBalanceTintCc"]
+    values = ["PP-041", "20mm F2", "D-Log", "6180", "24"]
+    moov = _box(b"moov", _qt_meta(names, values))
+    path.write_bytes(_box(b"ftyp", b"isom") + _box(b"mdat", b"\x00" * 16) + moov)
+    return path
+
+
+def _gh7_p2_mp4(path: Path) -> Path:
+    xml = (b"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\" ?>"
+           b"<ClipMain xmlns=\"urn:schemas-Professional-Plug-in:Semi-Pro:ClipMetadata:v1.0\">"
+           b"<AcquisitionMetadata xmlns=\"urn:schemas-Professional-Plug-in:P2:CameraMetadata:v1.2\">"
+           b"<CameraUnitMetadata><Gamma><CaptureGamma>V-Log</CaptureGamma></Gamma>"
+           b"<Gamut><CaptureGamut>V-Gamut</CaptureGamut></Gamut></CameraUnitMetadata>"
+           b"</AcquisitionMetadata>"
+           b"<CreationDate>2025-03-11T10:18:29+08:00</CreationDate>"
+           b"<ISOSensitivity>1250</ISOSensitivity></ClipMain>")
+    meta = _box(b"meta", b"\x00" * 4 + _box(b"xml ", xml))
+    path.write_bytes(_box(b"ftyp", b"mp42") + _box(b"mdat", b"\x00" * 16) + meta)
+    return path
+
+
 class FakeClip:
     def __init__(self, name: str, path: str = "", current: str = "") -> None:
         self.name = name
@@ -158,6 +192,10 @@ def main() -> int:
             current="S-Gamut3.Cine/S-Log3",
         ),
         "C0001.MXF": FakeClip("C0001.MXF", str(workdir / "unknown.mxf")),
+        "DJI_20260919174941_0007_D.MP4": FakeClip(
+            "DJI_20260919174941_0007_D.MP4", str(_dji_keys_mp4(workdir / "dji.mp4"))
+        ),
+        "P1020239.MP4": FakeClip("P1020239.MP4", str(_gh7_p2_mp4(workdir / "gh7.mp4"))),
     }
     session = PoolSession(clips=clips, project=FakeProject())
 
@@ -187,13 +225,14 @@ def main() -> int:
         _capture(window, app, f"app_v0_1_idle{suffix}.png")
         _capture(window, app, f"app_v0_1_scanned{suffix}.png", scan=True)
 
-        # select the second row → the inspector popup appears next to the window
-        window._table.selectRow(1)
+        # select the DJI row → the inspector shows WB / lens from the container
+        window._table.selectRow(3)
         for _ in range(3):
             app.processEvents()
         inspector = window._inspector
         assert inspector is not None
-        _compose(window.grab(), inspector.grab(), ROOT / "docs" / "mockups" / f"app_v0_1_inspector{suffix}.png")
+        out = ROOT / "docs" / "mockups" / f"app_v0_1_inspector{suffix}.png"
+        _compose(window.grab(), inspector.grab(), out)
         window.close()
     return 0
 

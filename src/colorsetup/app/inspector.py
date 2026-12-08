@@ -8,7 +8,6 @@ detection.  Read-only; a button copies everything as text.
 
 from __future__ import annotations
 
-import os
 from datetime import datetime
 
 from PySide6.QtCore import Qt
@@ -22,11 +21,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..detect.capture_meta import capture_metadata
 from ..plan import AutocolorRow
 from .i18n import t
 from .theme import SURFACE, TEXT, TEXT_FAINT
 
-__all__ = ["MetadataInspector", "format_size"]
+__all__ = ["MetadataInspector"]
 
 _GAMMA_NAMES: dict[str, str] = {
     "s-log3-cine": "S-Log3.Cine",
@@ -59,21 +59,15 @@ _FORMAT_KEYS: tuple[tuple[str, str], ...] = (
     ("Frames", "Кадров"),
     ("Data Level", "Data Level"),
 )
+_CAPTURE_KEYS: tuple[tuple[str, str], ...] = (
+    ("Camera Aperture", "Апертура"),
+)
 _CAMERA_KEYS: tuple[tuple[str, str], ...] = (
     ("Camera Manufacturer", "Производитель"),
     ("Camera Type", "Модель"),
     ("Camera Firmware", "Прошивка"),
     ("Camera Serial #", "Серийный №"),
 )
-
-
-def format_size(size: int) -> str:
-    value = float(size)
-    for unit in ("Б", "КБ", "МБ", "ГБ", "ТБ"):
-        if value < 1024 or unit == "ТБ":
-            return f"{value:.0f} {unit}" if unit == "Б" else f"{value:.1f} {unit}"
-        value /= 1024
-    return f"{value:.1f} ТБ"
 
 
 def pretty_token(token: str | None) -> str | None:
@@ -108,9 +102,6 @@ class MetadataInspector(QDialog):
         self._title.setProperty("class", "title")
         root.addWidget(self._title)
 
-        self._badge = QLabel("")
-        self._badge.setProperty("class", "meta")
-        root.addWidget(self._badge)
 
         self._body = QWidget()
         self._body_layout = QVBoxLayout(self._body)
@@ -141,21 +132,18 @@ class MetadataInspector(QDialog):
         profile = " / ".join(
             x for x in (pretty_token(row.detected_gamma), pretty_token(row.detected_primaries)) if x
         )
-        self._badge.setText(f"{row.vendor} · {profile}" if row.vendor else t("производитель не определён"))
 
         sections: list[tuple[str, list[tuple[str, str]]]] = []
 
-        file_rows = [(t("Путь"), path or "—")]
-        if path:
-            try:
-                st = os.stat(path)
-                file_rows.append((t("Размер"), format_size(st.st_size)))
-                file_rows.append((t("Изменён"), _stamp(st.st_mtime)))
-            except OSError:
-                pass
-        sections.append((t("ФАЙЛ"), file_rows))
-
+        capture = capture_metadata(path) if path else {}
+        capture_rows = [(t(k), v) for k, v in capture.items()]
         prop = _getter(clip)
+        if prop is not None:
+            for label, value in _pick(prop, _CAPTURE_KEYS):
+                capture_rows.append((label, value))
+        if capture_rows:
+            sections.append((t("СЪЁМКА"), capture_rows))
+
         if prop is not None:
             sections.append((t("ФОРМАТ"), _pick(prop, _FORMAT_KEYS)))
             camera = _pick(prop, _CAMERA_KEYS)
@@ -182,7 +170,7 @@ class MetadataInspector(QDialog):
             widget = item.widget() if item is not None else None
             if widget is not None:
                 widget.deleteLater()
-        parts: list[str] = [self._title.text(), self._badge.text()]
+        parts: list[str] = [self._title.text()]
         for heading, rows in self._sections:
             self._body_layout.addWidget(_section_header(heading))
             parts.append(heading)
@@ -229,7 +217,7 @@ def _pick(get, keys) -> list[tuple[str, str]]:
             value = ""
         if value:
             rows.append((t(label), str(value)))
-    return rows or [("—", "—")]
+    return rows
 
 
 def _section_header(text: str) -> QLabel:
