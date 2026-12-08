@@ -11,6 +11,14 @@
 
 from __future__ import annotations
 
+import os
+import re
+
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(SPEC)))
+_VERSION = re.search(
+    r"__version__\s*=\s*[\"'](.+?)[\"']", open(f"{_ROOT}/src/colorsetup/app/version.py").read()
+).group(1)
+
 a = Analysis(
     ["colorsetup_app.py"],
     pathex=["../src"],
@@ -97,8 +105,8 @@ app = BUNDLE(
     info_plist={
         "CFBundleName": "ColorSetup",
         "CFBundleDisplayName": "ColorSetup for Resolve",
-        "CFBundleVersion": "0.1.0",
-        "CFBundleShortVersionString": "0.1.0-dev",
+        "CFBundleVersion": _VERSION,
+        "CFBundleShortVersionString": _VERSION,
         "NSHighResolutionCapable": True,
     },
 )

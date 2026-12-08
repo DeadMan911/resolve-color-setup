@@ -11,8 +11,10 @@ from pathlib import Path
 
 from colorsetup.detect import detect
 from colorsetup.detect.bmd import BmdRawDetector
+from colorsetup.detect.colr import ColrDetector
 from colorsetup.detect.dji import DjiDetector
 from colorsetup.detect.panasonic import PanasonicP2Detector
+from colorsetup.mapping import map_detection
 
 _P2_XML = b"""<?xml version="1.0" encoding="UTF-8"?>
 <ClipMain xmlns="urn:schemas-Professional-Plug-in:Semi-Pro:ClipMetadata:v1.0">
@@ -164,3 +166,51 @@ def test_braw_mp4_without_slate_is_not_detected(tmp_path: Path) -> None:
     path = tmp_path / "clip.mp4"
     path.write_bytes(_box(b"ftyp", b"isom") + _box(b"mdat", b"\x00" * 16))
     assert BmdRawDetector().detect(path).detected is False
+
+
+# ---- colr/CICP (spec-derived, no live sample — mappings never write) ------
+
+
+def _mov(colr: bytes | None) -> bytes:
+    avc1 = _box(b"avc1", b"\x00" * 78 + (colr if colr else b""))
+    stsd = _box(b"stsd", b"\x00" * 4 + struct.pack(">I", 1) + avc1)
+    stbl = _box(b"stbl", stsd)
+    trak = _box(b"trak", _box(b"mdia", _box(b"minf", stbl)))
+    return _box(b"ftyp", b"qt  ") + _box(b"mdat", b"\x00" * 16) + _box(b"moov", trak)
+
+
+def test_colr_standard_rec709_is_detected_and_left_alone(tmp_path: Path) -> None:
+    path = tmp_path / "ninja.mov"
+    path.write_bytes(_mov(_box(b"colr", b"nclc" + struct.pack(">HHH", 1, 1, 1) + b"\x00\x00")))
+    det = ColrDetector().detect(path)
+    assert (det.vendor, det.gamma, det.primaries, det.source) == ("colr/CICP", "rec709", "rec709", "colr")
+    res = map_detection(det)
+    assert res.target is None and "стандартный" in (res.skip_reason or "")
+
+
+def test_colr_bt2020_hlg_skips_with_explicit_reason(tmp_path: Path) -> None:
+    path = tmp_path / "iphone.mov"
+    path.write_bytes(_mov(_box(b"colr", b"nclx" + struct.pack(">HHH", 9, 18, 0) + b"\x01")))
+    det = ColrDetector().detect(path)
+    assert (det.gamma, det.primaries) == ("hlg", "bt2020")
+    res = map_detection(det)
+    assert res.target is None and "не подтверждён" in (res.skip_reason or "")
+
+
+def test_colr_pq_skips_unverified(tmp_path: Path) -> None:
+    path = tmp_path / "pq.mov"
+    path.write_bytes(_mov(_box(b"colr", b"nclx" + struct.pack(">HHH", 9, 16, 0) + b"\x01")))
+    res = map_detection(ColrDetector().detect(path))
+    assert res.target is None and "colr/CICP" in (res.skip_reason or "")
+
+
+def test_mov_without_colr_is_ignored(tmp_path: Path) -> None:
+    path = tmp_path / "plain.mov"
+    path.write_bytes(_mov(None))
+    assert ColrDetector().detect(path).detected is False
+
+
+def test_unknown_colr_codes_are_not_guessed(tmp_path: Path) -> None:
+    path = tmp_path / "weird.mov"
+    path.write_bytes(_mov(_box(b"colr", b"nclx" + struct.pack(">HHH", 11, 22, 0) + b"\x01")))
+    assert ColrDetector().detect(path).detected is False

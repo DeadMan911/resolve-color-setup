@@ -54,6 +54,7 @@ STANDARD_GAMMAS: Final[frozenset[str]] = frozenset({"rec709", "rec-709", "bt709"
 SKIP_REASONS: Final[dict[tuple[str, str], str]] = {
     ("d-cinelike", "d-gamut"): "DJI D-Cinelike: ICS не подтверждён живой проверкой",
     ("hlg", "bt2020"): "HLG/BT.2020: ICS для HLG не подтверждён живой проверкой",
+    ("pq", "bt2020"): ("HDR PQ из colr/CICP: строка ICS не подтверждена живой проверкой — не пишем"),
 }
 
 _BMD_PREFIX: Final[str] = "bmd-"

@@ -1,29 +1,51 @@
-# ColorSetup for DaVinci Resolve
+# ColorSetup for Resolve
 
-Назначение клипам медиапула **Input Color Space / Input Gamma** по метаданным
-видеофайла (гамма/гамут съёмки), мульти-вендорно, без угадывания.
+[![version](https://img.shields.io/badge/version-0.1.0--dev-blue)]()
+[![platform](https://img.shields.io/badge/platform-macOS%2015%2B%20Apple%20Silicon-black)]()
+[![resolve](https://img.shields.io/badge/DaVinci%20Resolve-19.1%2B%20Studio-9c0)]()
+
+**EN:** ColorSetup assigns **Input Color Space / Input Gamma** to DaVinci Resolve
+media-pool clips by reading the *video file's own container metadata* — no
+guessing, no filename hacks. PySide6 GUI + CLI, ledger with undo.
+
+**RU:** Назначение клипам медиапула **Input Color Space / Input Gamma** по
+метаданным видеофайла (гамма/гамут съёмки), мульти-вендорно, без угадывания.
 Выделен из gimbal-stability (SteadyTakes) 2026-12-08: цветовые метаданные —
 домен многих камер, а не гироскопов. Анализ разделения: `docs/ARCHITECTURE.md`.
 
-## Статус
+## Скриншоты (реальные, offscreen)
 
-- Ядро готово и покрыто тестами: детект Sony NRT XML, Panasonic P2 XML, DJI
-  (mp4 keys + djmd protobuf), Blackmagic RAW slate (<20 мс/файл), маппинг
-  профилей → ICS, планировщик (только пустые / исправление неверных + skip-reasons),
-  слой записи с guard/mode-switch/ledger/revert, CLI `scan|preview|apply|undo`.
-- GUI v0.1 (Gate 2) готов: окно по макету v3, QSettings, воркеры, версионный
-  гейт; offscreen-тесты и реальные скриншоты — `docs/mockups/app_v0_1_*.png`.
-- Целевое окружение: macOS 15+ / Apple Silicon / Resolve 19.1+ / PySide6 6.12.x;
-  факт проверки и гейт — `docs/version-matrix.md` §5.
-- Вендоры (проверено на живых образцах 2026-12-08): **Sony** — NRT XML;
-  **Panasonic** — P2 XML, запись `Panasonic V-Gamut/V-Log` ✅; **DJI** — mp4 keys
-  и djmd: D-Log → `DJI D-Gamut/D-Log` ✅, D-Log M → гибрид `DJI D-Gamut` +
-  IG `Rec.709` ✅ (отдельного ICS для D-Log M в Resolve нет, гамут пишется
-  в отдельном режиме); **Blackmagic RAW** — детект слейта, Resolve ставит
-  поколение сам, не пишем. **Sony a7S III** проверен живьём: NRT XML →
-  `S-Gamut3.Cine/S-Log3` ✅. **Canon/Fujifilm** — T2, ждут живой образец; в GUI
-  выключены. Гейтинг: CLI `--families`, в GUI — галочки по реестру
-  (`NEEDS_SAMPLE` недоступны).
+<p>
+  <img src="docs/mockups/app_v0_1_scanned.png" width="49%" alt="RU превью после скана">
+  <img src="docs/mockups/app_v0_1_scanned_en.png" width="49%" alt="EN preview after scan">
+</p>
+<p>
+  <img src="docs/mockups/app_v0_1_idle.png" width="49%" alt="RU стартовый экран">
+  <img src="docs/mockups/app_v0_1_idle_en.png" width="49%" alt="EN idle">
+</p>
+
+## Поддержка вендоров
+
+| Семейство | Источник детекта | Запись ICS | Статус |
+|---|---|---|---|
+| Sony | NRT XML (`meta`/`nrtm`) | `S-Gamut3.Cine/S-Log3` и др. | ✅ проверено живьём (FX3, a7S III) |
+| Panasonic | P2 `ClipMain` XML | `Panasonic V-Gamut/V-Log` | ✅ проверено живьём (GH7) |
+| DJI | mp4 keys + `djmd` protobuf | `DJI D-Gamut/D-Log`, гибрид `DJI D-Gamut` для D-Log M | ✅ проверено живьём (Pocket 3/4P, Osmo Nano) |
+| Blackmagic RAW | слейт в `moov/meta` | не пишем — Resolve ставит поколение сам | ✅ проверено живьём |
+| colr/CICP | ISO 23001-8 + QuickTime `colr` (`nclc`/`nclx`) | только детект — всё, кроме Rec.709, идёт в skip | ⚠️ **не протестировано на живом файле** (по официальной спецификации) |
+
+Canon / Fujifilm — ждут живых образцов (T2, выключены в GUI).
+
+## Принципы
+
+- Мастер-выключатель «Применять ICS/IG» выключен по умолчанию; запись — только
+  после явного включения, поверх сухого отчёта.
+- Медиафайлы **никогда** не изменяются — только метаданные пула через
+  `SetClipProperty` с guard, журналом и откатом.
+- Неподтверждённые профили не пишутся: честная причина skip в отчёте.
+- Переключение RU/EN в один клик; сборка проверяет собственную кодовую
+  подпись и блокирует запись при повреждении бандла.
+- Связанный проект автора: [SteadyTakes](https://steadytakes.com).
 
 ## Быстрый старт (CLI)
 

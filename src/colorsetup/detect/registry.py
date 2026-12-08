@@ -38,6 +38,10 @@ FAMILIES: Mapping[str, FamilyInfo] = {
     "dji": FamilyInfo("dji", "DJI", 1, FamilyStatus.READY, True),
     # Panasonic: P2 ClipMain XML (GH7 V-Log) proven 2026-12-08.
     "panasonic": FamilyInfo("panasonic", "Panasonic", 1, FamilyStatus.READY, True),
+    # colr/CICP: generic container colour tags (ISO/IEC 23001-8, QuickTime
+    # File Format) — Blackmagic .mov, Atomos, iPhone ProRes. Spec-derived,
+    # NOT verified on a live sample: detection only, mappings never write.
+    "colr": FamilyInfo("colr", "colr/CICP", 1, FamilyStatus.READY, True),
     "canon": FamilyInfo("canon", "Canon", 2, FamilyStatus.NEEDS_SAMPLE, False),
     "fujifilm": FamilyInfo("fujifilm", "Fujifilm", 2, FamilyStatus.NEEDS_SAMPLE, False),
 }

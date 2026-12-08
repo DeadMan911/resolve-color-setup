@@ -66,7 +66,18 @@ _en: dict[str, str] = {
     "BRAW · Resolve ставит сам": "BRAW · Resolve sets it itself",
     "готов": "ready",
     "нужен образец (T{info.tier})": "needs a sample (T{info.tier})",
-    "Язык интерфейса": "Interface language",
+    "О программе": "About",
+    "О программе ColorSetup": "About ColorSetup",
+    "Скачать релиз": "Download release",
+    "Другой проект автора": "Another project by the author",
+    "Закрыть": "Close",
+    "Назначение клипам медиапула Input Color Space / Input Gamma "
+    "по метаданным видеофайла: Sony, Panasonic, DJI, Blackmagic RAW. "
+    "Запись — только через журнал с откатом; медиафайлы не изменяются.": "Assigns Input Color Space / Input Gamma to media pool clips from video"
+    " file metadata: Sony, Panasonic, DJI, Blackmagic RAW. Writes go through"
+    " a ledger with undo; media files are never modified.",
+    "Проверено: macOS 15+ · Apple Silicon · Resolve 19.1+ Studio (RCM v2) · PySide6 6.12": "Verified on: macOS 15+ · Apple Silicon · Resolve 19.1+ Studio (RCM v2) · PySide6 6.12",
+    "ВНИМАНИЕ: подпись приложения нарушена — запись заблокирована. Переустановите .app.": "WARNING: app signature is broken — writes are blocked. Reinstall the .app.",
     # domain skip reasons / errors surfaced in the table and status bar
     "DJI D-Cinelike: ICS не подтверждён живой проверкой": "DJI D-Cinelike: ICS not verified on a live sample",
     "HLG/BT.2020: ICS для HLG не подтверждён живой проверкой": "HLG/BT.2020: HLG ICS not verified on a live sample",

@@ -32,8 +32,10 @@ from ..compat import check_environment
 from ..detect.registry import FAMILIES, FamilyInfo, FamilyStatus
 from ..plan import ALREADY_CORRECT, ALREADY_SET, AutocolorRow
 from ..pool_write import PROJECT_ICS, ExecutionReport, PoolSession
+from . import about as about_mod
 from . import service
 from .i18n import LANGUAGES, files_word, set_language, t
+from .integrity import integrity_status
 from .settings import GuiSettings
 from .theme import SUCCESS, TEXT_FAINT, TEXT_MUTED
 from .workers import FunctionWorker
@@ -128,6 +130,7 @@ class MainWindow(QWidget):
         self._worker: FunctionWorker | None = None
         self._busy = False
         self._compat_warnings = check_environment()
+        self._integrity_ok, self._integrity_note = integrity_status()
         set_language(self._settings.language)
 
         self._build_ui()
@@ -135,7 +138,12 @@ class MainWindow(QWidget):
         self._connect_signals()
         self._apply_texts()
         self._update_controls()
-        self._set_status(self._idle_status())
+        if self._integrity_ok:
+            self._set_status(self._idle_status())
+        else:
+            self._set_status(
+                t("ВНИМАНИЕ: подпись приложения нарушена — запись заблокирована. Переустановите .app.")
+            )
 
     # ---- construction ----------------------------------------------------
     def _build_ui(self) -> None:
@@ -282,6 +290,10 @@ class MainWindow(QWidget):
         layout = QHBoxLayout(bar)
         layout.setContentsMargins(16, 10, 16, 10)
         layout.setSpacing(8)
+        self._about_button = QPushButton(t("О программе"))
+        self._about_button.setObjectName("aboutButton")
+        self._about_button.clicked.connect(lambda: about_mod.show_about(self))
+        layout.addWidget(self._about_button)
         self._status = _label("", "statusText")
         layout.addWidget(self._status)
         layout.addStretch(1)
@@ -546,7 +558,7 @@ class MainWindow(QWidget):
         self._only_empty.setEnabled(master and not busy)
         self._dry_run.setEnabled(master and not busy)
         self._scan_button.setEnabled(not busy)
-        self._apply_button.setEnabled(master and has_plan and not busy)
+        self._apply_button.setEnabled(master and has_plan and not busy and self._integrity_ok)
         self._undo_button.setEnabled(not busy and self._ledger_has_rows())
         self._language.setEnabled(not busy)
         self._set_accent(self._scan_button, not has_plan)

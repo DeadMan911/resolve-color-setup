@@ -263,3 +263,32 @@ def test_idle_status_reflects_write_state(qapp: QApplication, tmp_path: Path) ->
 
     window, _clip, _project = _make_window(tmp_path, apply_enabled=True, dry_run=False)
     assert "пишет ICS/IG" in status(window)
+
+
+def test_about_button_opens_dialog(qapp: QApplication, tmp_path: Path) -> None:
+    from colorsetup.app.about import AboutDialog
+
+    window, _clip, _project = _make_window(tmp_path)
+    button = window.findChild(QPushButton, "aboutButton")
+    assert button is not None
+    dialog = AboutDialog(window)
+    assert "ColorSetup" in dialog.windowTitle()
+    texts = " ".join(child.text() for child in dialog.findChildren(QLabel))
+    assert "github.com/deadman911/resolve-color-setup" in texts
+    assert "steadytakes.com" in texts
+    dialog.deleteLater()
+
+
+def test_tampered_bundle_blocks_writes(qapp: QApplication, tmp_path: Path, monkeypatch) -> None:
+    import colorsetup.app.window as window_mod
+
+    monkeypatch.setattr(window_mod, "integrity_status", lambda: (False, "seal mismatch"))
+    window2, _clip, _project = _make_window(tmp_path, apply_enabled=True, dry_run=False)
+    status = window2.findChild(QLabel, "statusText")
+    assert "подпись приложения нарушена" in status.text()
+    # even with a plan present the write stays blocked
+    from colorsetup.plan import AutocolorRow
+
+    window2._rows = [AutocolorRow("a.mp4", "", None, None, None, "S-Gamut3.Cine/S-Log3", None)]
+    window2._update_controls()
+    assert not window2._apply_button.isEnabled()
