@@ -46,3 +46,13 @@ def test_round_trip(tmp_path: Path) -> None:
     assert loaded.families["sony"] is False
     assert loaded.families["canon"] is False  # NEEDS_SAMPLE stays off
     assert loaded.enabled_families() == frozenset({"bmd", "dji", "panasonic"})
+
+
+def test_language_roundtrip(tmp_path: Path) -> None:
+    store = _store(tmp_path)
+    GuiSettings(language="en").save(store)
+    loaded = GuiSettings.load(store)
+    assert loaded.language == "en"
+
+    GuiSettings(language="xx").save(store)
+    assert GuiSettings.load(store).language == "xx"  # unknown passes through, t() falls back to ru

@@ -110,6 +110,19 @@ class FakeProject:
         return True
 
 
+def _capture(window: Any, app: QApplication, name: str, *, scan: bool = False) -> None:
+    if scan:
+        master = window.findChild(QCheckBox, "masterEnable")
+        master.setChecked(True)
+        window.findChild(QPushButton, "scanButton").click()
+        for _ in range(3):
+            app.processEvents()
+    out = ROOT / "docs" / "mockups" / name
+    window.grab().save(str(out))
+    print(f"saved {out.relative_to(ROOT)}")
+    window.close()
+
+
 def main() -> int:
     workdir = Path(tempfile.mkdtemp(prefix="colorsetup-capture-"))
     clips = {
@@ -134,23 +147,22 @@ def main() -> int:
         settings_store=QSettings(str(workdir / "settings.ini"), QSettings.Format.IniFormat),
         run_async=False,
     )
-    window.resize(1100, 680)
-    window.show()
-    for _ in range(3):
-        app.processEvents()
-    out = ROOT / "docs" / "mockups" / "app_v0_1_idle.png"
-    window.grab().save(str(out))
-    print(f"saved {out.relative_to(ROOT)}")
-
-    master = window.findChild(QCheckBox, "masterEnable")
-    master.setChecked(True)
-    window.findChild(QPushButton, "scanButton").click()
-    for _ in range(3):
-        app.processEvents()
-    out = ROOT / "docs" / "mockups" / "app_v0_1_scanned.png"
-    window.grab().save(str(out))
-    print(f"saved {out.relative_to(ROOT)}")
-    window.close()
+    for lang in ("ru", "en"):
+        settings = GuiSettings(language=lang)
+        window = MainWindow(
+            session_factory=lambda: session,
+            ledger=LedgerStore(workdir / "ledger"),
+            settings=settings,
+            settings_store=QSettings(str(workdir / f"settings_{lang}.ini"), QSettings.Format.IniFormat),
+            run_async=False,
+        )
+        window.resize(1100, 680)
+        window.show()
+        for _ in range(3):
+            app.processEvents()
+        suffix = "" if lang == "ru" else f"_{lang}"
+        _capture(window, app, f"app_v0_1_idle{suffix}.png")
+        _capture(window, app, f"app_v0_1_scanned{suffix}.png", scan=True)
     return 0
 
 

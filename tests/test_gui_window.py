@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 from PySide6.QtCore import QSettings
-from PySide6.QtWidgets import QApplication, QCheckBox, QPushButton, QTableWidget
+from PySide6.QtWidgets import QApplication, QCheckBox, QComboBox, QPushButton, QTableWidget
 
 from colorsetup.app.settings import GuiSettings
 from colorsetup.app.window import MainWindow
@@ -228,3 +228,17 @@ def test_undo_restores_previous_value(qapp: QApplication, tmp_path: Path) -> Non
     assert clip.properties[ICS_PROPERTY] == ""
     assert _table(window).item(0, 3).text() == "S-Gamut3.Cine/S-Log3"
     window.close()
+
+
+def test_language_switch_retranslates(tmp_path: Path) -> None:
+    window, _clip, _project = _make_window(tmp_path)
+    combo = window.findChild(QComboBox, "languageCombo")
+    assert combo is not None
+    assert _button(window, "scanButton").text() == "Сканировать"
+    combo.setCurrentIndex(1)  # English
+    assert window._settings.language == "en"
+    assert _button(window, "scanButton").text() == "Scan"
+    assert _button(window, "applyButton").text() == "Apply"
+    # back to Russian
+    combo.setCurrentIndex(0)
+    assert _button(window, "scanButton").text() == "Сканировать"

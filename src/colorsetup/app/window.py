@@ -14,6 +14,7 @@ from PySide6.QtCore import QSettings, Qt
 from PySide6.QtGui import QCloseEvent, QColor
 from PySide6.QtWidgets import (
     QCheckBox,
+    QComboBox,
     QFrame,
     QHBoxLayout,
     QHeaderView,
@@ -32,6 +33,7 @@ from ..detect.registry import FAMILIES, FamilyInfo, FamilyStatus
 from ..plan import ALREADY_CORRECT, ALREADY_SET, AutocolorRow
 from ..pool_write import PROJECT_ICS, ExecutionReport, PoolSession
 from . import service
+from .i18n import LANGUAGES, set_language, t
 from .settings import GuiSettings
 from .theme import SUCCESS, TEXT_FAINT, TEXT_MUTED
 from .workers import FunctionWorker
@@ -90,15 +92,18 @@ _READY_HINTS = {
 
 def _family_hint(family_id: str, info: FamilyInfo) -> str:
     if info.status is FamilyStatus.READY:
-        return _READY_HINTS.get(family_id, "готов")
-    return f"нужен живой образец (T{info.tier})"
+        return t(_READY_HINTS.get(family_id, "готов"))
+    return t("нужен живой образец (T{info.tier})").format(info=info)
 
 
 def _row_summary(rows: list[AutocolorRow]) -> str:
     planned = sum(1 for row in rows if row.planned)
     already = sum(1 for row in rows if row.skip_reason in (ALREADY_SET, ALREADY_CORRECT))
     skipped = len(rows) - planned - already
-    return f"{len(rows)} клипов: {planned} к записи · {already} без изменений · {skipped} skip"
+    return (
+        f"{len(rows)} {t('клипов')}: {planned} {t('к записи')} · "
+        f"{already} {t('без изменений')} · {skipped} skip"
+    )
 
 
 class MainWindow(QWidget):
@@ -125,10 +130,12 @@ class MainWindow(QWidget):
         self._worker: FunctionWorker | None = None
         self._busy = False
         self._compat_warnings = check_environment()
+        set_language(self._settings.language)
 
         self._build_ui()
         self._apply_settings()
         self._connect_signals()
+        self._apply_texts()
         self._update_controls()
         self._set_status(self._idle_status())
 
@@ -155,7 +162,8 @@ class MainWindow(QWidget):
         layout = QHBoxLayout(bar)
         layout.setContentsMargins(16, 10, 16, 10)
         layout.setSpacing(12)
-        layout.addWidget(_label("ColorSetup for Resolve", "title"))
+        self._title = _label("ColorSetup for Resolve", "title")
+        layout.addWidget(self._title)
         self._project_label = _label("Медиапул", "breadcrumb")
         layout.addWidget(self._project_label)
         layout.addStretch(1)
@@ -167,7 +175,8 @@ class MainWindow(QWidget):
         card = _card()
         card.setFixedWidth(320)
         layout = card.body
-        layout.addWidget(_label("ОПЦИИ", "cardTitle"))
+        self._options_title = _label("ОПЦИИ", "cardTitle")
+        layout.addWidget(self._options_title)
 
         self._master = QCheckBox("Применять ICS / IG")
         self._master.setObjectName("masterEnable")
@@ -176,21 +185,23 @@ class MainWindow(QWidget):
         self._only_empty = QCheckBox("Только пустые поля")
         self._only_empty.setObjectName("onlyEmpty")
         layout.addWidget(_indent(self._only_empty, 22))
-        correction_note = _label(
+        self._correction_note = _label(
             "Без галочки: неверные значения исправляются по метаданным (Rec.709 → ICS камеры).",
             "meta",
         )
-        correction_note.setWordWrap(True)
-        layout.addWidget(_indent(correction_note, 22))
+        self._correction_note.setWordWrap(True)
+        layout.addWidget(_indent(self._correction_note, 22))
 
         self._dry_run = QCheckBox("Dry-run отчёт (только превью)")
         self._dry_run.setObjectName("dryRun")
         layout.addWidget(_indent(self._dry_run, 22))
 
         layout.addWidget(_divider())
-        layout.addWidget(_label("СЕМЕЙСТВА КАМЕР", "sectionHeader"))
+        self._families_title = _label("СЕМЕЙСТВА КАМЕР", "sectionHeader")
+        layout.addWidget(self._families_title)
 
         self._family_boxes: dict[str, QCheckBox] = {}
+        self._family_hints: dict[str, QLabel] = {}
         for family_id, info in FAMILIES.items():
             row = QWidget()
             row_layout = QHBoxLayout(row)
@@ -208,28 +219,47 @@ class MainWindow(QWidget):
             row_layout.addWidget(hint)
             layout.addWidget(row)
             self._family_boxes[family_id] = box
+            self._family_hints[family_id] = hint
 
-        family_note = _label(
+        self._family_note = _label(
             "Семейство можно включить, только когда его детектор подтверждён живым образцом.", "meta"
         )
-        family_note.setWordWrap(True)
-        layout.addWidget(family_note)
+        self._family_note.setWordWrap(True)
+        layout.addWidget(self._family_note)
         layout.addStretch(1)
+
+        layout.addWidget(_divider())
+        lang_row = QWidget()
+        lang_layout = QHBoxLayout(lang_row)
+        lang_layout.setContentsMargins(0, 0, 0, 0)
+        lang_layout.setSpacing(8)
+        self._language_label = _label("Язык интерфейса", "meta")
+        lang_layout.addWidget(self._language_label)
+        lang_layout.addStretch(1)
+        self._language = QComboBox()
+        self._language.setObjectName("languageCombo")
+        for _code, name in LANGUAGES:
+            self._language.addItem(name)
+        index = 1 if self._settings.language == "en" else 0
+        self._language.setCurrentIndex(index)
+        lang_layout.addWidget(self._language)
+        layout.addWidget(lang_row)
         return card
 
     def _build_preview_card(self) -> _Card:
         card = _card()
         layout = card.body
-        layout.addWidget(_label("ПРЕВЬЮ МЕДИАПУЛА", "cardTitle"))
+        self._preview_title = _label("ПРЕВЬЮ МЕДИАПУЛА", "cardTitle")
+        layout.addWidget(self._preview_title)
 
         self._stack = QStackedLayout()
-        empty = _label(
+        self._empty_state = _label(
             "Отсканируйте медиапул — здесь появится превью:\n"
             "клип · текущий ICS · детект · план или причина skip",
             "emptyState",
             align=Qt.AlignmentFlag.AlignCenter,
         )
-        self._stack.addWidget(empty)
+        self._stack.addWidget(self._empty_state)
         self._stack.addWidget(self._build_table())
         self._stack.setCurrentIndex(0)
         layout.addLayout(self._stack)
@@ -261,11 +291,11 @@ class MainWindow(QWidget):
         layout.addWidget(self._status)
         layout.addStretch(1)
 
-        self._scan_button = QPushButton("Сканировать")
+        self._scan_button = QPushButton(t("Сканировать"))
         self._scan_button.setObjectName("scanButton")
-        self._apply_button = QPushButton("Применить")
+        self._apply_button = QPushButton(t("Применить"))
         self._apply_button.setObjectName("applyButton")
-        self._undo_button = QPushButton("Откатить")
+        self._undo_button = QPushButton(t("Откатить"))
         self._undo_button.setObjectName("undoButton")
         for button in (self._scan_button, self._apply_button, self._undo_button):
             layout.addWidget(button)
@@ -288,6 +318,52 @@ class MainWindow(QWidget):
         self._scan_button.clicked.connect(self._on_scan)
         self._apply_button.clicked.connect(self._on_apply)
         self._undo_button.clicked.connect(self._on_undo)
+        self._language.currentIndexChanged.connect(self._on_language_changed)
+
+    def _on_language_changed(self) -> None:
+        lang = "en" if self._language.currentIndex() == 1 else "ru"
+        if lang == self._settings.language:
+            return
+        self._settings.language = lang
+        self._settings.save(self._settings_store)
+        set_language(lang)
+        self._apply_texts()
+
+    def _apply_texts(self) -> None:
+        """Retranslate every static text for the active language."""
+        self._options_title.setText(t("ОПЦИИ"))
+        self._preview_title.setText(t("ПРЕВЬЮ МЕДИАПУЛА"))
+        self._families_title.setText(t("СЕМЕЙСТВА КАМЕР"))
+        self._master.setText(t("Применять ICS / IG"))
+        self._only_empty.setText(t("Только пустые поля"))
+        self._dry_run.setText(t("Dry-run отчёт (только превью)"))
+        self._correction_note.setText(
+            t("Без галочки: неверные значения исправляются по метаданным (Rec.709 → ICS камеры).")
+        )
+        self._family_note.setText(
+            t("Семейство можно включить, только когда его детектор подтверждён живым образцом.")
+        )
+        self._language_label.setText(t("Язык интерфейса"))
+        self._empty_state.setText(
+            t(
+                "Отсканируйте медиапул — здесь появится превью:\n"
+                "клип · текущий ICS · детект · план или причина skip"
+            )
+        )
+        self._table.setHorizontalHeaderLabels([t(h) for h in TABLE_HEADERS])
+        self._scan_button.setText(t("Сканировать"))
+        self._apply_button.setText(t("Применить"))
+        self._undo_button.setText(t("Откатить"))
+        for family_id, hint in self._family_hints.items():
+            hint.setText(_family_hint(family_id, FAMILIES[family_id]))
+        if self._project_label.text() in ("Медиапул", "Media pool"):
+            self._project_label.setText(t("Медиапул"))
+        for state in ("Resolve не подключён", "Resolve подключён", "режим не RCM v2"):
+            if self._chip.text() in (state, t(state)):
+                self._chip.setText(t(state))
+                break
+        if not self._rows:
+            self._set_status(self._idle_status())
 
     def _on_toggle(self) -> None:
         self._persist_settings()
@@ -306,7 +382,7 @@ class MainWindow(QWidget):
     def _on_scan(self) -> None:
         only_empty = self._settings.only_empty
         families = self._settings.enabled_families()
-        self._set_busy(True, "Сканирование медиапула…")
+        self._set_busy(True, t("Сканирование медиапула…"))
 
         def job() -> tuple[PoolSession, list[AutocolorRow]]:
             session = self._session or self._session_factory()
@@ -320,7 +396,7 @@ class MainWindow(QWidget):
         apply = not self._settings.dry_run
         only_empty = self._settings.only_empty
         families = self._settings.enabled_families()
-        self._set_busy(True, "Применение…" if apply else "Dry-run отчёт…")
+        self._set_busy(True, t("Применение…") if apply else t("Dry-run отчёт…"))
 
         def job() -> tuple[PoolSession, ExecutionReport, list[AutocolorRow]]:
             session = self._session or self._session_factory()
@@ -337,11 +413,11 @@ class MainWindow(QWidget):
     def _on_undo(self) -> None:
         ledger_rows = self._ledger.load()
         if not ledger_rows:
-            self._set_status("Журнал записей пуст — откатывать нечего")
+            self._set_status(t("Журнал записей пуст — откатывать нечего"))
             return
         only_empty = self._settings.only_empty
         families = self._settings.enabled_families()
-        self._set_busy(True, "Откат по журналу…")
+        self._set_busy(True, t("Откат по журналу…"))
 
         def job() -> tuple[PoolSession, ExecutionReport, list[AutocolorRow]]:
             from ..pool_write import revert_ledger
@@ -381,7 +457,7 @@ class MainWindow(QWidget):
             worker.deleteLater()
 
     def _worker_failed(self, message: str) -> None:
-        self._set_status(f"Ошибка: {message}")
+        self._set_status(t("Ошибка: {message}").format(message=message))
 
     # ---- results ----------------------------------------------------------
     def _scan_done(self, result: tuple[PoolSession, list[AutocolorRow]]) -> None:
@@ -390,7 +466,7 @@ class MainWindow(QWidget):
         self._rows = rows
         self._fill_table(rows)
         self._update_context(session)
-        self._set_status(f"{_row_summary(rows)} · dry-run: записи не было")
+        self._set_status(f"{_row_summary(rows)} · {t('dry-run: записи не было')}")
         self._update_controls()
 
     def _apply_done(self, result: tuple[PoolSession, ExecutionReport, list[AutocolorRow]]) -> None:
@@ -400,13 +476,13 @@ class MainWindow(QWidget):
         self._fill_table(rows)
         self._update_context(session)
         if report.guard_error:
-            self._set_status(f"GUARD: {report.guard_error}")
+            self._set_status(t("GUARD: {report.guard_error}").format(report=report))
         elif report.errors:
             self._set_status(f"{report.summary()} · {report.errors[0]}")
         else:
             note = ""
             if any(row.before == PROJECT_ICS for row in report.ledger):
-                note = " · откат не вернёт «Project» (Resolve его не пишет)"
+                note = t(" · откат не вернёт «Project» (Resolve его не пишет)")
             self._set_status(f"{report.summary()} · {_row_summary(rows)}{note}")
         self._update_controls()
 
@@ -417,11 +493,11 @@ class MainWindow(QWidget):
             detect = "—"
             if row.vendor:
                 detect = f"{row.vendor} · {row.detected_gamma or '—'} / {row.detected_primaries or '—'}"
-            cells = (row.clip, row.current or "(пусто)", detect, row.planned or row.skip_reason or "—")
+            cells = (row.clip, row.current or t("(пусто)"), detect, t(row.planned or row.skip_reason or "—"))
             for column, text in enumerate(cells):
                 item = QTableWidgetItem(text)
                 item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
-                item.setToolTip(text)
+                item.setToolTip(t(text))
                 if column == 3 and row.planned:
                     item.setForeground(QColor(SUCCESS))
                 elif column == 1 and not row.current:
@@ -440,26 +516,25 @@ class MainWindow(QWidget):
                 project_name = str(name_getter() or "")
             except Exception:  # noqa: BLE001 - mock/absent project
                 project_name = ""
-        self._project_label.setText(project_name or "Медиапул")
+        self._project_label.setText(project_name or t("Медиапул"))
 
-        chip = "Resolve подключён"
+        chip = t("Resolve подключён")
         try:
             settings = project.GetSettings() if project is not None else {}
             guard_ok = (
                 str(settings.get("colorScienceMode", "")) == "davinciYRGBColorManagedv2"
                 and str(settings.get("isAutoColorManage", "0")) == "0"
             )
-            chip = "RCM v2 · Studio" if guard_ok else "режим не RCM v2"
+            chip = "RCM v2 · Studio" if guard_ok else t("режим не RCM v2")
         except Exception:  # noqa: BLE001 - mock project without GetSettings
             pass
         self._chip.setText(chip)
 
     def _idle_status(self) -> str:
-        base = (
+        return t(
             "Готово · мастер-галочка выключена: запись ICS/IG не выполняется "
             "· «Сканировать» даёт только dry-run превью"
         )
-        return base
 
     def _set_status(self, text: str) -> None:
         tooltip = "\n".join(self._compat_warnings)
