@@ -150,3 +150,20 @@
 **Рекомендация (до решения владельца):** Для Resolve-интеграции (Scripting API = Studio only) минимальный разумный target — **macOS 13 + Resolve 19 + Python 3.12**. Это покрывает все Intel Mac с Metal и все Apple Silicon. Из линий Qt для новой разработки оптимален **PySide6 6.8 LTS** (min macOS 12 — с запасом под floor macOS 13, поддержка ~до 2027, universal2-колёса, поддержка Python 3.9–3.13); линия 6.5 уже без standard support (закончилась 2026-04-03), а 6.9+/6.12 поднимают floor и не дают LTS-гарантий.
 
 > **Решение владельца 2026-12-08:** floor смешанный — macOS 15+ / только Apple Silicon / Resolve 19.1+ → выбран **PySide6 6.12.0** (та же линия, что в gimbal-stability, проверена живьём). См. `reports/RESEARCH-ENV-GUI-STRATEGY-2026-12-08.md` §10.
+
+---
+
+## 5. Проверено в рабочем окружении (2026-12-08)
+
+| Компонент | Факт | Как проверено |
+|---|---|---|
+| macOS | **27.2.1**, Apple Silicon | `sw_vers` |
+| Python | **3.12.16** | `.venv/bin/python -V` |
+| PySide6 | **6.12.0**; wheel требует `Python >=3.10,<3.16` | `importlib.metadata` установленного пакета |
+| DaVinci Resolve | **21.2.1 Studio** | `Info.plist` приложения |
+| Целевой floor | macOS 15+ / Apple Silicon / Resolve 19.1+ / PySide6 6.12.x | решение владельца, §10 отчёта |
+
+**Гейт совместимости в коде:** `colorsetup.compat.check_environment()` проверяет
+Python, macOS, PySide6 и установленный Resolve при старте GUI. Несовпадение не
+блокирует запуск, но выводится предупреждением в статус-баре (и в tooltip).
+Проверка покрыта тестами `tests/test_compat.py`.

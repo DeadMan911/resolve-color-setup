@@ -93,3 +93,18 @@ telemetry_parser/matplotlib/exiftool.
 ruff check + ruff format --check + mypy + pytest -q перед каждым коммитом;
 GUI — offscreen self-test (pyside6-gui-selftest); билды — check_portability по
 образцу SteadyTakes. Публикация — только после ручной приёмки владельца.
+
+## 9. GUI (Gate 2, реализовано 2026-12-08)
+
+| Модуль | Роль |
+|---|---|
+| `app/window.py` | одно окно: карточка опций, превью медиапула, статус-бар; мастер-галочка OFF по умолчанию; семейства гейтятся реестром |
+| `app/settings.py` | QSettings (`options/*`, `families/*`); `NEEDS_SAMPLE` принудительно OFF |
+| `app/workers.py` | QThread-обёртка: все вызовы Resolve — вне UI-потока |
+| `app/service.py` | scan/write через общий `plan` + `pool_write` (один код-путь с CLI) |
+| `app/main.py` | entry point `colorsetup-gui` (`python -m colorsetup.app`) |
+| `compat.py` | версионный гейт: macOS 14.4+ / Python 3.10–3.15 / PySide6 6.12.x / Resolve 19.1+; предупреждения в статус-баре |
+
+Проверка: offscreen-тесты проходят путь scan → dry-run → apply (mode-switch +
+ledger) → undo на фейковом пуле; реальные скриншоты окна —
+`docs/mockups/app_v0_1_idle.png`, `app_v0_1_scanned.png` (`tools/capture_gui.py`).
