@@ -6,10 +6,11 @@ requires-python = ">=3.12"
 dependencies = []
 
 [project.optional-dependencies]
-# 6.8 LTS: wheels macosx_12_0_universal2 (arm64+x86_64), standard support ~2027;
-# chosen to cover the Resolve 19 floor (macOS 13) incl. Intel Macs, see
-# reports/RESEARCH-ENV-GUI-STRATEGY-2026-12-08.md and docs/version-matrix.md.
-gui = ["PySide6>=6.8,<6.9"]
+# 6.12 = same line as the proven gimbal-stability environment (theme + GUI
+# patterns live-tested on this machine).  Owner floor decision 2026-12-08:
+# macOS 15+, Apple Silicon only, Resolve 19.1+ — see
+# reports/RESEARCH-ENV-GUI-STRATEGY-2026-12-08.md §10 and docs/version-matrix.md.
+gui = ["PySide6>=6.12,<6.13"]
 
 [project.scripts]
 colorsetup = "colorsetup.cli:main"

@@ -147,4 +147,6 @@
 | **Python** | 3.11 (min macOS 10.9) | 3.12 (min macOS 10.9) | 3.13 (min macOS 10.13) |
 | **PyInstaller** | 6.x (default target 10.13) | 6.x (set `MACOSX_DEPLOYMENT_TARGET=12.0`) | 6.x |
 
-**Рекомендация:** Для Resolve-интеграции (Scripting API = Studio only) минимальный разумный target — **macOS 13 + Resolve 19 + Python 3.12**. Это покрывает все Intel Mac с Metal и все Apple Silicon. Из линий Qt для новой разработки оптимален **PySide6 6.8 LTS** (min macOS 12 — с запасом под floor macOS 13, поддержка ~до 2027, universal2-колёса, поддержка Python 3.9–3.13); линия 6.5 уже без standard support (закончилась 2026-04-03), а 6.9+/6.12 поднимают floor и не дают LTS-гарантий.
+**Рекомендация (до решения владельца):** Для Resolve-интеграции (Scripting API = Studio only) минимальный разумный target — **macOS 13 + Resolve 19 + Python 3.12**. Это покрывает все Intel Mac с Metal и все Apple Silicon. Из линий Qt для новой разработки оптимален **PySide6 6.8 LTS** (min macOS 12 — с запасом под floor macOS 13, поддержка ~до 2027, universal2-колёса, поддержка Python 3.9–3.13); линия 6.5 уже без standard support (закончилась 2026-04-03), а 6.9+/6.12 поднимают floor и не дают LTS-гарантий.
+
+> **Решение владельца 2026-12-08:** floor смешанный — macOS 15+ / только Apple Silicon / Resolve 19.1+ → выбран **PySide6 6.12.0** (та же линия, что в gimbal-stability, проверена живьём). См. `reports/RESEARCH-ENV-GUI-STRATEGY-2026-12-08.md` §10.
