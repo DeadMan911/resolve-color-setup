@@ -1,2 +1,2 @@
-762e8310fc12b861684953e23543c01b4155270667bc9124faac9fad476d0a11  ColorSetup.app/Contents/MacOS/ColorSetup
-04da19a0c35bebd32cb99bd03ea15237e4f7df829bd8adc1a1cb914b1174e766  ColorSetup.app/Contents/Info.plist
+9003f47ea0013ba90b8b596b672997e7c7be4fae8bdfc9fc5514237a7928027a  ColorSetup.app/Contents/MacOS/ColorSetup
+10b990f7c09eed4b48226a361c332343e0294fa7b79557574975f145ab93820d  ColorSetup.app/Contents/Info.plist

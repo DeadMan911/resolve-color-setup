@@ -49,7 +49,15 @@ def _sony_mp4(path: Path) -> Path:
 class FakeClip:
     def __init__(self, name: str, path: str = "", current: str = "") -> None:
         self.name = name
-        self._props = {"File Path": path}
+        self._props = {
+            "File Path": path,
+            "Video Codec": "H.265 Main 10 L5.1",
+            "Resolution": "3840x2160",
+            "FPS": "50.0",
+            "Duration": "00:00:06:36",
+            "Frames": "336",
+            "Data Level": "Auto",
+        }
         if current:
             self._props[ICS_PROPERTY] = current
         self.color = ""
@@ -110,6 +118,22 @@ class FakeProject:
         return True
 
 
+def _compose(window_img: Any, popup_img: Any, out: Path) -> None:
+    from PySide6.QtGui import QColor, QPainter, QPixmap
+
+    gap = 16
+    width = window_img.width() + gap + popup_img.width()
+    height = max(window_img.height(), popup_img.height() + 24)
+    canvas = QPixmap(width, height)
+    canvas.fill(QColor("#101216"))
+    painter = QPainter(canvas)
+    painter.drawPixmap(0, 0, window_img)
+    painter.drawPixmap(window_img.width() + gap, 24, popup_img)
+    painter.end()
+    canvas.save(str(out))
+    print(f"saved {out.relative_to(ROOT)}")
+
+
 def _capture(window: Any, app: QApplication, name: str, *, scan: bool = False) -> None:
     if scan:
         master = window.findChild(QCheckBox, "masterEnable")
@@ -120,7 +144,6 @@ def _capture(window: Any, app: QApplication, name: str, *, scan: bool = False) -
     out = ROOT / "docs" / "mockups" / name
     window.grab().save(str(out))
     print(f"saved {out.relative_to(ROOT)}")
-    window.close()
 
 
 def main() -> int:
@@ -163,6 +186,15 @@ def main() -> int:
         suffix = "" if lang == "ru" else f"_{lang}"
         _capture(window, app, f"app_v0_1_idle{suffix}.png")
         _capture(window, app, f"app_v0_1_scanned{suffix}.png", scan=True)
+
+        # select the second row → the inspector popup appears next to the window
+        window._table.selectRow(1)
+        for _ in range(3):
+            app.processEvents()
+        inspector = window._inspector
+        assert inspector is not None
+        _compose(window.grab(), inspector.grab(), ROOT / "docs" / "mockups" / f"app_v0_1_inspector{suffix}.png")
+        window.close()
     return 0
 
 

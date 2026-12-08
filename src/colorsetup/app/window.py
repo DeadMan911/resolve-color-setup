@@ -35,6 +35,7 @@ from ..pool_write import PROJECT_ICS, ExecutionReport, PoolSession
 from . import about as about_mod
 from . import service
 from .i18n import LANGUAGES, files_word, set_language, t
+from .inspector import MetadataInspector
 from .integrity import integrity_status
 from .settings import GuiSettings
 from .theme import SUCCESS, TEXT_FAINT, TEXT_MUTED
@@ -128,6 +129,7 @@ class MainWindow(QWidget):
         self._session: PoolSession | None = None
         self._rows: list[AutocolorRow] = []
         self._worker: FunctionWorker | None = None
+        self._inspector: MetadataInspector | None = None
         self._busy = False
         self._compat_warnings = check_environment()
         self._integrity_ok, self._integrity_note = integrity_status()
@@ -322,6 +324,7 @@ class MainWindow(QWidget):
         self._dry_run.toggled.connect(self._on_toggle)
         for box in self._family_boxes.values():
             box.toggled.connect(self._on_toggle)
+        self._table.currentCellChanged.connect(self._on_row_selected)
         self._scan_button.clicked.connect(self._on_scan)
         self._apply_button.clicked.connect(self._on_apply)
         self._undo_button.clicked.connect(self._on_undo)
@@ -363,6 +366,25 @@ class MainWindow(QWidget):
         if self._rows:
             self._fill_table(self._rows)  # re-render existing rows in the new language
         self._set_status(self._idle_status())
+
+    def _on_row_selected(self, row_index: int, _col: int, _prev_row: int, _prev_col: int) -> None:
+        if row_index < 0 or row_index >= len(self._rows):
+            return
+        row = self._rows[row_index]
+        if self._inspector is None or not self._inspector.isVisible():
+            self._inspector = MetadataInspector(self)
+        session = self._session
+        clip = session.clips.get(row.clip) if session else None
+        path = ""
+        if clip is not None:
+            try:
+                path = str(clip.get_property("File Path") or "")
+            except Exception:  # noqa: BLE001 - mock/absent properties
+                path = ""
+        self._inspector.show_row(row, clip, path)
+        self._inspector.position_near(self)
+        self._inspector.show()
+        self._inspector.raise_()
 
     def _on_toggle(self) -> None:
         self._persist_settings()
@@ -508,6 +530,7 @@ class MainWindow(QWidget):
                     item.setForeground(QColor(TEXT_MUTED))
                 self._table.setItem(index, column, item)
         self._stack.setCurrentIndex(1 if rows else 0)
+        self._rows = rows
 
     def _update_context(self, session: PoolSession) -> None:
         project = session.project
