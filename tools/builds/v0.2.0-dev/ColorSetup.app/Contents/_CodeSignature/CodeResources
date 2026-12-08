@@ -4,6 +4,10 @@
 <dict>
 	<key>files</key>
 	<dict>
+		<key>Resources/AppIcon.icns</key>
+		<data>
+		6ZXvQc+suYk0AiB116L2185mvMk=
+		</data>
 		<key>Resources/PySide6/Qt/translations/qt_ar.qm</key>
 		<data>
 		KRRGiDA52ynAP9C/R1Ph6oOCiLA=
@@ -402,11 +406,7 @@
 		</data>
 		<key>Resources/base_library.zip</key>
 		<data>
-		t3kKaPO/e7lManhQ7dPpWnsdNnU=
-		</data>
-		<key>Resources/icon-windowed.icns</key>
-		<data>
-		eEHOuYpZLB0vKGVIWGZOh5rH8+o=
+		Pbfi32WLgtvWd3ZLtalHMJpS1VE=
 		</data>
 		<key>Resources/pyside6-6.12.0.dist-info/INSTALLER</key>
 		<data>
@@ -431,6 +431,10 @@
 		<key>Resources/pyside6-6.12.0.dist-info/top_level.txt</key>
 		<data>
 		dc4HCntH3yDenILqr1kFNfO+xsk=
+		</data>
+		<key>Resources/resources/AppIcon.icns</key>
+		<data>
+		6ZXvQc+suYk0AiB116L2185mvMk=
 		</data>
 	</dict>
 	<key>files2</key>
@@ -1373,6 +1377,11 @@
 			<key>requirement</key>
 			<string>cdhash H"60dd872757c101563f75051828a94fdb537429ae"</string>
 		</dict>
+		<key>Frameworks/resources</key>
+		<dict>
+			<key>symlink</key>
+			<string>../Resources/resources</string>
+		</dict>
 		<key>Frameworks/shiboken6/Shiboken.abi3.so</key>
 		<dict>
 			<key>cdhash</key>
@@ -1390,6 +1399,13 @@
 			</data>
 			<key>requirement</key>
 			<string>cdhash H"6adf3a879fa7d1f9ff680f07e53509caeb8eb84a"</string>
+		</dict>
+		<key>Resources/AppIcon.icns</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			lGz0CzTk0h+3/8VWUTzWSCq6ExRgsvW2MEpiJyelt6Y=
+			</data>
 		</dict>
 		<key>Resources/PySide6/Qt/lib</key>
 		<dict>
@@ -2213,14 +2229,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			chdyyeSLNUtbIRp1IdBNgY3D2qeqMmkddlPzNNSMbi4=
-			</data>
-		</dict>
-		<key>Resources/icon-windowed.icns</key>
-		<dict>
-			<key>hash2</key>
-			<data>
-			uQo7VuWRab4Phv4EEGmfQsyqFqDIXZgO8OtgaAMvCzY=
+			Cxahts1S+t+S5gygxsNgB44QUqxZ1SqQ8yeXx49gIHk=
 			</data>
 		</dict>
 		<key>Resources/libcrypto.3.dylib</key>
@@ -2299,6 +2308,13 @@
 		<dict>
 			<key>symlink</key>
 			<string>../Frameworks/python3.12</string>
+		</dict>
+		<key>Resources/resources/AppIcon.icns</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			lGz0CzTk0h+3/8VWUTzWSCq6ExRgsvW2MEpiJyelt6Y=
+			</data>
 		</dict>
 		<key>Resources/shiboken6</key>
 		<dict>

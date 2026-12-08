@@ -61,7 +61,7 @@ QWidget, QMainWindow, QDialog {{ background: {BG}; }}
 QLabel {{ background: transparent; color: {TEXT_MUTED}; }}
 QLabel#title {{ color: {TEXT}; font-size: 15px; font-weight: 600; }}
 QLabel#breadcrumb {{ color: {TEXT_FAINT}; font-size: 13px; }}
-QLabel#sectionHeader {{ color: {TEXT_FAINT}; font-size: 12px; font-weight: 600; }}
+QLabel#sectionHeader {{ color: {ACCENT_BRIGHT}; font-size: 12px; font-weight: 600; letter-spacing: 0.4px; }}
 QLabel#meta {{ color: {TEXT_FAINT}; font-size: 12px; }}
 QLabel#hint {{ color: {TEXT_MUTED}; font-size: 12px; padding: 4px 12px 0 12px; }}
 QLabel#emptyState {{ color: {TEXT_FAINT}; padding: 16px; }}

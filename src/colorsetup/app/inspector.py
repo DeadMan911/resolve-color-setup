@@ -192,20 +192,21 @@ class MetadataInspector(QDialog):
     def _copy_all(self) -> None:
         QGuiApplication.clipboard().setText(self._plain_text)
 
-    def position_near(self, anchor: QWidget) -> None:
-        """Place the panel to the right of ``anchor`` (user can drag it anywhere)."""
+    def position_near(self, anchor: QWidget, anchor_y: int | None = None) -> None:
+        """Place the panel hugging the main window frame, aligned with the
+        selected row (``anchor_y`` = global Y of the row); draggable anywhere.
+        Falls back to the left side when the right edge is off-screen."""
         geo = anchor.frameGeometry()
-        top_right = anchor.mapToGlobal(geo.topRight())
-        screen = QGuiApplication.screenAt(top_right) or QGuiApplication.primaryScreen()
+        right = anchor.mapToGlobal(geo.topRight())
+        screen = QGuiApplication.screenAt(right) or QGuiApplication.primaryScreen()
         available = screen.availableGeometry() if screen else None
-        x = top_right.x() + 12
-        y = top_right.y() + 12
+        width, height = self.frameGeometry().width(), self.frameGeometry().height()
+        x = right.x() + 12
+        if available is not None and x + width > available.right():
+            x = max(available.left(), right.x() - width - 24)
+        y = anchor_y if anchor_y is not None else right.y() + 12
         if available is not None:
-            width, height = self.frameGeometry().width(), self.frameGeometry().height()
-            if x + width > available.right():
-                x = max(available.left(), top_right.x() - width - 12)
-            if y + height > available.bottom():
-                y = max(available.top(), available.bottom() - height - 12)
+            y = min(max(y, available.top() + 8), max(available.top() + 8, available.bottom() - height - 8))
         self.move(x, y)
 
 

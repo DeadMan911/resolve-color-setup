@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import QSettings, Qt
+from PySide6.QtCore import QModelIndex, QSettings, Qt
 from PySide6.QtGui import QCloseEvent, QColor
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -383,7 +383,11 @@ class MainWindow(QWidget):
             except Exception:  # noqa: BLE001 - mock/absent properties
                 path = ""
         self._inspector.show_row(row, clip, path)
-        self._inspector.position_near(self)
+        item = self._table.item(row_index, 0)
+        rect = self._table.visualItemRect(item) if item is not None else self._table.visualRect(QModelIndex())
+        row_global_y = self._table.viewport().mapToGlobal(rect.topLeft()).y()
+        row_global_y = self._table.viewport().mapToGlobal(rect.topLeft()).y()
+        self._inspector.position_near(self, row_global_y)
         self._inspector.show()
         self._inspector.raise_()
 

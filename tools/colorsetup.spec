@@ -23,7 +23,7 @@ a = Analysis(
     ["colorsetup_app.py"],
     pathex=["../src"],
     binaries=[],
-    datas=[],
+    datas=[("../src/colorsetup/resources/AppIcon.icns", "resources")],
     hiddenimports=[
         "PySide6.QtCore",
         "PySide6.QtGui",
@@ -100,7 +100,7 @@ coll = COLLECT(
 app = BUNDLE(
     coll,
     name="ColorSetup.app",
-    icon=None,
+    icon="../src/colorsetup/resources/AppIcon.icns",
     bundle_identifier="com.colorsetup.resolve",
     info_plist={
         "CFBundleName": "ColorSetup",

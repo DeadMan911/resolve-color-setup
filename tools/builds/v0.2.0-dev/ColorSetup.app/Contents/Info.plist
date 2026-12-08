@@ -7,7 +7,7 @@
 	<key>CFBundleExecutable</key>
 	<string>ColorSetup</string>
 	<key>CFBundleIconFile</key>
-	<string>icon-windowed.icns</string>
+	<string>AppIcon.icns</string>
 	<key>CFBundleIdentifier</key>
 	<string>com.colorsetup.resolve</string>
 	<key>CFBundleInfoDictionaryVersion</key>

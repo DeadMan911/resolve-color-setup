@@ -286,7 +286,8 @@ def test_vendor_detection_wins_over_generic_colr(tmp_path: Path) -> None:
     video_trak = _box(b"trak", mdia)
 
     path = tmp_path / "both.mov"
-    path.write_bytes(_box(b"ftyp", b"isom") + _box(b"mdat", b"\x00" * 16) + _box(b"moov", video_trak + _box(b"udta", meta)))
+    moov = _box(b"moov", video_trak + _box(b"udta", meta))
+    path.write_bytes(_box(b"ftyp", b"isom") + _box(b"mdat", b"\x00" * 16) + moov)
 
     det = detect(path, enabled_families=frozenset({"dji", "colr"}))
     assert (det.vendor, det.gamma, det.primaries) == ("DJI", "d-log", "d-gamut"), (
