@@ -420,9 +420,20 @@ def revert_ledger(session: PoolSession, ledger: Iterable[Mapping[str, Any]]) -> 
                     ok = clip.set_property(ICS_PROPERTY, before) if switched or original != "1" else False
                     if not ok and not before:
                         report.errors.append(f"{row['clip']}: откат ICS в пустое значение не подтверждён API")
+                    elif not ok and original == "1" and not switched:
+                        report.errors.append(
+                            f"{row['clip']}: откат ICS не выполнен — переключение режима не удалось"
+                        )
+                    elif not ok:
+                        report.errors.append(f"{row['clip']}: откат ICS не выполнен — запись не удалась")
                 finally:
                     if original == "1" and switched:
-                        session._set_separate_mode("1")
+                        restored = session._set_separate_mode("1")
+                        if not restored:
+                            report.guard_error = (
+                                "ВНИМАНИЕ: separateColorSpaceAndGamma остался в режиме 0 — "
+                                "верните вручную в Project Settings."
+                            )
             else:
                 ok = False
                 report.errors.append(f"{row['clip']}: неизвестная операция отката {op}")

@@ -108,6 +108,34 @@ def _session(*clips: MockClip, project: Any = None) -> PoolSession:
     return PoolSession(clips={c.name: c for c in clips}, project=project)
 
 
+@dataclass
+class FlakySwitchProject(MockProject):
+    """SetSetting fails for configured (key, value) pairs — simulates live API refusals."""
+
+    fail_on: set[tuple[str, str]] = field(default_factory=set)
+
+    def SetSetting(self, key: str, value: str) -> bool:
+        if (key, value) in self.fail_on:
+            self.setting_log.append((key, value))
+            return False
+        return super().SetSetting(key, value)
+
+
+@dataclass
+class FailingWriteClip(MockClip):
+    """set_property always refuses — simulates a rejected ICS write."""
+
+    def set_property(self, key: str, value: str) -> bool:
+        self.calls.append(f"set:{key}={value}")
+        return False
+
+
+def _ics_ledger(clip: str, before: str, after: str) -> list[dict[str, Any]]:
+    return [
+        {"clip": clip, "op": "input_color_space", "before": before, "after": after, "ok": True, "detail": ""}
+    ]
+
+
 def test_dry_run_touches_nothing() -> None:
     clip = MockClip("a.mp4")
     plan = build_plan([OpSetColor("a.mp4", "Green"), OpSetInputColorSpace("a.mp4", "S-Gamut3.Cine/S-Log3")])
@@ -184,3 +212,42 @@ def test_marker_ops_roundtrip() -> None:
     back = revert_ledger(_session(clip, project=MockProject()), report.ledger_dicts())
     assert back.ok
     assert clip.markers == {}
+
+
+def test_revert_ics_switch_failure_is_loud() -> None:
+    """Committee 2026-12-08: a failed mode switch used to revert silently."""
+    clip = MockClip("a.mp4", properties={"Input Color Space": "S-Gamut3.Cine/S-Log3"})
+    project = FlakySwitchProject()
+    project.fail_on.add(("separateColorSpaceAndGamma", "0"))
+    report = revert_ledger(
+        _session(clip, project=project), _ics_ledger("a.mp4", "S-Gamut3/S-Log3", "S-Gamut3.Cine/S-Log3")
+    )
+    assert not report.ok
+    assert any("переключение режима не удалось" in e for e in report.errors)
+    assert clip.calls == []  # the write itself was never attempted
+    assert project.settings["separateColorSpaceAndGamma"] == "1"  # nothing to restore
+
+
+def test_revert_ics_write_failure_is_loud() -> None:
+    clip = FailingWriteClip("a.mp4")
+    project = MockProject()
+    report = revert_ledger(
+        _session(clip, project=project), _ics_ledger("a.mp4", "S-Gamut3/S-Log3", "S-Gamut3.Cine/S-Log3")
+    )
+    assert not report.ok
+    assert any("запись не удалась" in e for e in report.errors)
+    assert project.settings["separateColorSpaceAndGamma"] == "1"  # switch restored
+
+
+def test_revert_ics_restore_failure_sets_guard_error() -> None:
+    """Committee 2026-12-08: revert ignored a failed mode restore (unlike execute_plan)."""
+    clip = MockClip("a.mp4", properties={"Input Color Space": "S-Gamut3.Cine/S-Log3"})
+    project = FlakySwitchProject()
+    project.fail_on.add(("separateColorSpaceAndGamma", "1"))
+    report = revert_ledger(
+        _session(clip, project=project), _ics_ledger("a.mp4", "S-Gamut3/S-Log3", "S-Gamut3.Cine/S-Log3")
+    )
+    assert report.errors == []  # the revert itself succeeded
+    assert clip.properties["Input Color Space"] == "S-Gamut3/S-Log3"
+    assert report.guard_error is not None and "режиме 0" in report.guard_error
+    assert project.settings["separateColorSpaceAndGamma"] == "0"  # stuck, as the warning says
