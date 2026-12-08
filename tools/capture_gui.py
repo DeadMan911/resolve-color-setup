@@ -66,8 +66,27 @@ def _dji_keys_mp4(path: Path) -> Path:
         "com.dji.camera.WhiteBalanceTintCc",
     ]
     values = ["PP-041", "20mm F2", "D-Log", "6180", "24"]
-    moov = _box(b"moov", _qt_meta(names, values))
-    path.write_bytes(_box(b"ftyp", b"isom") + _box(b"mdat", b"\x00" * 16) + moov)
+    # video track: hvc1 + HEVC config (chroma 4:2:0, 10 bits) so the inspector
+    # can show bit depth / chroma / bitrate from this synthetic file.
+    hvc_body = (
+        bytes([0x01, 0x22])
+        + b"\x20\x00\x00\x00"
+        + b"\x00" * 6
+        + bytes([0x96])
+        + b"\xf0\x00"
+        + b"\xfc"
+        + bytes([0xFD, 0xFA, 0xFA])
+        + b"\x00\x00"
+        + b"\x0f\x03"
+    )
+    hvc1 = _box(b"hvc1", b"\x00" * 78 + _box(b"hvcC", hvc_body))
+    stsd = _box(b"stsd", b"\x00" * 4 + struct.pack(">I", 1) + hvc1)
+    stbl = _box(b"stbl", stsd)
+    hdlr = _box(b"hdlr", b"\x00" * 8 + b"vide" + b"\x00" * 12)
+    trak = _box(b"trak", _box(b"mdia", hdlr + _box(b"minf", stbl)))
+    udta = _box(b"udta", _qt_meta(names, values))
+    moov = _box(b"moov", trak + udta)
+    path.write_bytes(_box(b"ftyp", b"isom") + _box(b"mdat", b"\x00" * (20 * 1024 * 1024)) + moov)
     return path
 
 
