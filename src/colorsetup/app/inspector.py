@@ -143,7 +143,11 @@ class MetadataInspector(QDialog):
 
         format_rows = _pick(prop, _FORMAT_KEYS) if prop is not None else []
         if path:
-            format_rows += [(t(k), v) for k, v in codec_details(path).items()]
+            details = codec_details(path)
+            if details:
+                # one row: "10 бит 4:2:0" — depth and chroma belong together
+                combined = " ".join(t(v) for v in details.values())
+                format_rows.append((t("Битность"), combined))
             container = container_brand(path)
             if container:
                 format_rows.append((t("Контейнер"), container))
