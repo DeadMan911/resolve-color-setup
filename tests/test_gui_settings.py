@@ -16,31 +16,33 @@ def _store(tmp_path: Path) -> QSettings:
 def test_defaults_are_safe() -> None:
     settings = GuiSettings()
     assert settings.apply_enabled is False  # never write without opt-in
-    assert settings.only_empty is True
+    # Resolve fills Rec.709 on import, so corrections (only_empty=False) are the
+    # default; the master switch and dry-run still keep writes explicit.
+    assert settings.only_empty is False
     assert settings.dry_run is True
-    # Sony is the only READY family on 2026-12-08
-    assert settings.enabled_families() == frozenset({"sony"})
+    assert settings.enabled_families() == frozenset({"sony", "bmd", "dji", "panasonic"})
 
 
 def test_needs_sample_family_cannot_be_enabled() -> None:
-    settings = GuiSettings(families={"dji": True, "sony": True})
-    assert settings.families["dji"] is False
-    assert settings.enabled_families() == frozenset({"sony"})
+    settings = GuiSettings(families={"canon": True, "sony": True})
+    assert settings.families["canon"] is False
+    assert "canon" not in settings.enabled_families()
+    assert "sony" in settings.enabled_families()
 
 
 def test_round_trip(tmp_path: Path) -> None:
     store = _store(tmp_path)
     GuiSettings(
         apply_enabled=True,
-        only_empty=False,
+        only_empty=True,
         dry_run=False,
-        families={"sony": False, "bmd": True},
+        families={"sony": False, "canon": True},
     ).save(store)
 
     loaded = GuiSettings.load(store)
     assert loaded.apply_enabled is True
-    assert loaded.only_empty is False
+    assert loaded.only_empty is True
     assert loaded.dry_run is False
     assert loaded.families["sony"] is False
-    assert loaded.families["bmd"] is False  # NEEDS_SAMPLE stays off
-    assert loaded.enabled_families() == frozenset()
+    assert loaded.families["canon"] is False  # NEEDS_SAMPLE stays off
+    assert loaded.enabled_families() == frozenset({"bmd", "dji", "panasonic"})

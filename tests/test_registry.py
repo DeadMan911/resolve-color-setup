@@ -15,11 +15,13 @@ def _box(btype: bytes, payload: bytes) -> bytes:
 
 
 def test_catalog_tiers_and_status() -> None:
-    assert FAMILIES["sony"].status is FamilyStatus.READY
-    assert FAMILIES["sony"].tier == 1
-    assert FAMILIES["bmd"].tier == 1
-    assert FAMILIES["bmd"].status is FamilyStatus.NEEDS_SAMPLE
-    for fid in ("dji", "canon", "panasonic", "fujifilm"):
+    # Proven on live samples 2026-12-08: Sony, Blackmagic (BRAW slate), DJI,
+    # Panasonic (P2 XML).
+    for fid in ("sony", "bmd", "dji", "panasonic"):
+        info = FAMILIES[fid]
+        assert info.tier == 1, fid
+        assert info.status is FamilyStatus.READY, fid
+    for fid in ("canon", "fujifilm"):
         info = FAMILIES[fid]
         assert info.tier == 2
         assert info.status is FamilyStatus.NEEDS_SAMPLE
@@ -37,7 +39,7 @@ def test_detect_family_enabled(make_sony_mp4) -> None:
 
 
 def test_detect_family_without_detector(make_sony_mp4) -> None:
-    det = detect(make_sony_mp4(), enabled_families=frozenset({"bmd"}))
+    det = detect(make_sony_mp4(), enabled_families=frozenset({"canon"}))
     assert not det.detected
     assert det.skip_reason == "поиск профиля выключен (нет активных семейств)"
 
@@ -53,7 +55,8 @@ def test_detect_plain_file_names_active_families(tmp_path: Path) -> None:
     path.write_bytes(_box(b"ftyp", b"mp42") + _box(b"mdat", b"\x01" * 8))
     det = detect(path)
     assert not det.detected
-    assert "активные семейства: Sony" in (det.skip_reason or "")
+    assert "активные семейства:" in (det.skip_reason or "")
+    assert "Sony" in (det.skip_reason or "")
 
 
 def test_map_detection_keeps_custom_reason() -> None:

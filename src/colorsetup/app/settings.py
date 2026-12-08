@@ -1,9 +1,12 @@
 """Persisted GUI settings (QSettings): options, families, dry-run defaults.
 
 Master switch is OFF by default: the tool must never write to the media pool
-unless the operator explicitly enables it.  A family can be enabled only when
-its detector is ``READY`` — ``NEEDS_SAMPLE`` families stay off even if a stale
-setting says otherwise.
+unless the operator explicitly enables it.  ``only_empty`` is OFF by default
+because Resolve fills ``Input Color Space`` with ``Rec.709 (Scene)`` for log
+footage while importing — corrections are the point of the tool, and the
+master switch plus dry-run keep them explicit.  A family can be enabled only
+when its detector is ``READY`` — ``NEEDS_SAMPLE`` families stay off even if a
+stale setting says otherwise.
 """
 
 from __future__ import annotations
@@ -31,7 +34,7 @@ def make_settings() -> QSettings:
 @dataclass
 class GuiSettings:
     apply_enabled: bool = False
-    only_empty: bool = True
+    only_empty: bool = False
     dry_run: bool = True
     families: dict[str, bool] = field(default_factory=default_families)
 
@@ -52,7 +55,7 @@ class GuiSettings:
         }
         return cls(
             apply_enabled=bool(store.value("options/apply_enabled", False, type=bool)),
-            only_empty=bool(store.value("options/only_empty", True, type=bool)),
+            only_empty=bool(store.value("options/only_empty", False, type=bool)),
             dry_run=bool(store.value("options/dry_run", True, type=bool)),
             families=families,
         )

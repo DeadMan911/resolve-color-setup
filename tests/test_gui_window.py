@@ -165,8 +165,9 @@ def test_initial_state_is_safe(qapp: QApplication, tmp_path: Path) -> None:
     assert not _check(window, "dryRun").isEnabled()
     assert not _button(window, "applyButton").isEnabled()
     assert _button(window, "scanButton").isEnabled()
-    assert not _check(window, "family_bmd").isEnabled()
+    assert not _check(window, "family_canon").isEnabled()
     assert _check(window, "family_sony").isEnabled()
+    assert _check(window, "family_dji").isEnabled()
     window.close()
 
 
@@ -211,8 +212,8 @@ def test_real_apply_writes_with_mode_switch_and_ledger(qapp: QApplication, tmp_p
     ]
     ledger = tmp_path / "ledger" / "pool_write_ledger.json"
     assert ledger.exists()
-    # Rescan after apply: the clip is now reported as already set.
-    assert _table(window).item(0, 3).text() == "уже выставлено"
+    # Rescan after apply: the clip now matches the detected profile.
+    assert _table(window).item(0, 3).text() == "уже верно"
     assert not _button(window, "applyButton").isEnabled()
     assert _button(window, "undoButton").isEnabled()
     window.close()

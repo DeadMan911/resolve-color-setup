@@ -1,0 +1,166 @@
+"""Vendor detectors on synthetic containers (Panasonic P2, DJI, BRAW).
+
+Fixtures mirror the real samples probed on 2026-12-08: the byte layouts come
+from live GH7 / Osmo Pocket 3 / Pocket 4P / BRAW files, shrunk to a few KB.
+"""
+
+from __future__ import annotations
+
+import struct
+from pathlib import Path
+
+from colorsetup.detect import detect
+from colorsetup.detect.bmd import BmdRawDetector
+from colorsetup.detect.dji import DjiDetector
+from colorsetup.detect.panasonic import PanasonicP2Detector
+
+_P2_XML = b"""<?xml version="1.0" encoding="UTF-8"?>
+<ClipMain xmlns="urn:schemas-Professional-Plug-in:Semi-Pro:ClipMetadata:v1.0">
+  <ClipContent><ClipMetadata><Device><Manufacturer>Panasonic</Manufacturer>
+  <ModelName>DC-GH7</ModelName></Device></ClipMetadata></ClipContent>
+  <UserArea><AcquisitionMetadata
+      xmlns="urn:schemas-Professional-Plug-in:P2:CameraMetadata:v1.2">
+    <CameraUnitMetadata>
+      <Gamma><CaptureGamma>V-Log</CaptureGamma></Gamma>
+      <Gamut><CaptureGamut>V-Gamut</CaptureGamut></Gamut>
+    </CameraUnitMetadata>
+  </AcquisitionMetadata></UserArea>
+</ClipMain>"""
+
+
+def _box(btype: bytes, payload: bytes) -> bytes:
+    return struct.pack(">I", len(payload) + 8) + btype + payload
+
+
+def _hdlr() -> bytes:
+    return _box(b"hdlr", b"\x00" * 8 + b"mdta" + b"\x00" * 12)
+
+
+def _keys(names: list[str]) -> bytes:
+    body = b"".join(struct.pack(">I", 8 + len(name)) + b"mdta" + name.encode() for name in names)
+    return _box(b"keys", b"\x00" * 4 + struct.pack(">I", len(names)) + body)
+
+
+def _ilst(values: list[str]) -> bytes:
+    items = []
+    for index, value in enumerate(values, start=1):
+        data = _box(b"data", struct.pack(">II", 1, 0) + value.encode("latin-1"))
+        items.append(struct.pack(">I", len(data) + 8) + struct.pack(">I", index) + data)
+    return _box(b"ilst", b"".join(items))
+
+
+def _quicktime_meta(names: list[str], values: list[str]) -> bytes:
+    # QuickTime flavour: no version/flags field in front of the children.
+    return _box(b"meta", _hdlr() + _keys(names) + _ilst(values))
+
+
+# ---- Panasonic ------------------------------------------------------------
+
+
+def test_panasonic_p2_xml(tmp_path: Path) -> None:
+    meta = _box(b"meta", b"\x00" * 4 + _hdlr() + _box(b"xml ", _P2_XML))
+    path = tmp_path / "P1020239.MP4"
+    path.write_bytes(_box(b"ftyp", b"mp42") + _box(b"mdat", b"\x00" * 32) + meta)
+
+    det = detect(path, enabled_families=frozenset({"panasonic"}))
+    assert det.vendor == "Panasonic"
+    assert (det.gamma, det.primaries, det.source) == ("v-log", "v-gamut", "p2-xml")
+
+
+def test_panasonic_ignores_sony_xml(tmp_path: Path) -> None:
+    sony = b'<NonRealTimeMeta><Item name="CaptureGammaEquation" value="s-log3-cine"/></NonRealTimeMeta>'
+    meta = _box(b"meta", b"\x00" * 4 + _hdlr() + _box(b"xml ", sony))
+    path = tmp_path / "sony.mp4"
+    path.write_bytes(_box(b"ftyp", b"mp42") + meta)
+
+    assert PanasonicP2Detector().detect(path).detected is False
+
+
+# ---- DJI ------------------------------------------------------------------
+
+
+def test_dji_metadata_keys(tmp_path: Path) -> None:
+    names = [
+        "com.dji.camera.CameraModel",
+        "com.dji.camera.CameraSerialNumber",
+        "com.dji.camera.ColorGammaSxS",
+    ]
+    values = ["PP-041", "ANHXP7B002CM9X2", "D-Log"]
+    moov = _box(b"moov", _quicktime_meta(names, values))
+    path = tmp_path / "DJI_0007_D.MP4"
+    path.write_bytes(_box(b"ftyp", b"isom") + _box(b"mdat", b"\x00" * 32) + moov)
+
+    det = detect(path, enabled_families=frozenset({"dji"}))
+    assert (det.vendor, det.gamma, det.primaries, det.source) == ("DJI", "d-log", "d-gamut", "dji-meta")
+
+
+def _djmd_sample(mode: int) -> bytes:
+    color_mode = b"\x08" + bytes([mode])  # field 1 varint
+    stream_meta = b"\x22" + bytes([len(color_mode)]) + color_mode  # field 4
+    return b"\x12" + bytes([len(stream_meta)]) + stream_meta  # ProductMeta field 2
+
+
+def _djmd_mp4(sample: bytes) -> bytes:
+    stsd_entry = _box(b"djmd", b"\x00" * 6 + b"\x00\x01" + b"\x00" * 70)
+    stsd = _box(b"stsd", b"\x00" * 4 + struct.pack(">I", 1) + stsd_entry)
+    stsz = _box(b"stsz", b"\x00" * 4 + struct.pack(">II", 0, 1) + struct.pack(">I", len(sample)))
+    stco = _box(b"stco", b"\x00" * 4 + struct.pack(">II", 1, 0))  # patched below
+    stbl = _box(b"stbl", stsd + stsz + stco)
+    trak = _box(b"trak", _box(b"mdia", _box(b"minf", stbl)))
+    ftyp = _box(b"ftyp", b"isom")
+    mdat = _box(b"mdat", sample)
+    sample_offset = len(ftyp) + 8  # mdat header precedes the payload
+    stco = _box(b"stco", b"\x00" * 4 + struct.pack(">II", 1, sample_offset))
+    stbl = _box(b"stbl", stsd + stsz + stco)
+    trak = _box(b"trak", _box(b"mdia", _box(b"minf", stbl)))
+    return ftyp + mdat + _box(b"moov", trak)
+
+
+def test_dji_djmd_protobuf_color_mode(tmp_path: Path) -> None:
+    path = tmp_path / "pocket3.MP4"
+    path.write_bytes(_djmd_mp4(_djmd_sample(19)))  # 19 = D-Log M
+
+    det = DjiDetector().detect(path)
+    assert (det.gamma, det.primaries, det.source) == ("d-log-m", "d-gamut", "dji-djmd")
+
+
+def test_dji_plain_mp4_is_not_detected(tmp_path: Path) -> None:
+    path = tmp_path / "plain.mp4"
+    path.write_bytes(_box(b"ftyp", b"isom") + _box(b"mdat", b"\x01" * 16))
+    assert DjiDetector().detect(path).detected is False
+
+
+# ---- Blackmagic RAW -------------------------------------------------------
+
+
+def _braw(names: list[str], values: list[str]) -> bytes:
+    meta = _quicktime_meta(names, values)
+    return _box(b"wide", b"") + _box(b"mdat", b"\x00" * 4096) + _box(b"moov", meta)
+
+
+def test_braw_slate_detected(tmp_path: Path) -> None:
+    path = tmp_path / "A047_08271058_C001.braw"
+    path.write_bytes(
+        _braw(
+            ["camera_type", "viewing_bmdgen", "viewing_gamma", "viewing_gamut", "manufacturer"],
+            [
+                "Blackmagic Pocket Cinema Camera 4K",
+                "\x00\x05",
+                "Blackmagic Design Film",
+                "Blackmagic Design",
+                "Blackmagic Design",
+            ],
+        )
+    )
+
+    det = BmdRawDetector().detect(path)
+    assert det.vendor == "Blackmagic"
+    assert det.gamma == "bmd-film-gen5"
+    assert det.primaries == "blackmagic-design"
+    assert det.note == "Blackmagic Design Film Gen 5"
+
+
+def test_braw_mp4_without_slate_is_not_detected(tmp_path: Path) -> None:
+    path = tmp_path / "clip.mp4"
+    path.write_bytes(_box(b"ftyp", b"isom") + _box(b"mdat", b"\x00" * 16))
+    assert BmdRawDetector().detect(path).detected is False

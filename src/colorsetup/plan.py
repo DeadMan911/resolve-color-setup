@@ -23,7 +23,11 @@ from .pool_write import (
     build_plan,
 )
 
-__all__ = ["AutocolorRow", "build_autocolor_plan"]
+__all__ = ["ALREADY_CORRECT", "ALREADY_SET", "AutocolorRow", "build_autocolor_plan"]
+
+# Keep in sync with colorsetup.app.window (row summary counters).
+ALREADY_SET = "уже выставлено"
+ALREADY_CORRECT = "уже верно"
 
 
 @dataclass(frozen=True)
@@ -51,6 +55,10 @@ def build_autocolor_plan(
 
     ``enabled_families`` restricts the detector registry (None = every
     registered detector); see :mod:`colorsetup.detect.registry`.
+
+    ``only_empty=False`` corrects wrong values as well: a clip whose current
+    value already equals the detected target is skipped as ``уже верно``, so
+    re-running an apply is idempotent.
     """
     probe = detector or partial(detect, enabled_families=enabled_families)
     ops: list[OpSetInputColorSpace] = []
@@ -60,7 +68,7 @@ def build_autocolor_plan(
         current = clip.get_property(ICS_PROPERTY)
         path = paths.get(name, "")
         if only_empty and current:
-            rows.append(AutocolorRow(name, current, None, None, None, None, "уже выставлено"))
+            rows.append(AutocolorRow(name, current, None, None, None, None, ALREADY_SET))
             continue
         if not path:
             rows.append(AutocolorRow(name, current, None, None, None, None, "нет пути к файлу"))
@@ -69,6 +77,9 @@ def build_autocolor_plan(
         det: Detection = probe(path)
         result = map_detection(det)
         vendor = det.vendor if det.detected else None
+        if result.target is not None and current == result.target:
+            rows.append(AutocolorRow(name, current, vendor, det.gamma, det.primaries, None, ALREADY_CORRECT))
+            continue
         rows.append(
             AutocolorRow(
                 name,

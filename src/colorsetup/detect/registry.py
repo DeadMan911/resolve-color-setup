@@ -29,12 +29,15 @@ class FamilyInfo:
 
 
 FAMILIES: Mapping[str, FamilyInfo] = {
+    # Proven 2026-12-07..08: NRT XML inside XAVC containers.
     "sony": FamilyInfo("sony", "Sony", 1, FamilyStatus.READY, True),
-    # BMD: T1 candidate (colr/CICP container tags); live samples confirmed by
-    # the owner 2026-12-08 — detector + validation are the next vendor task.
-    "bmd": FamilyInfo("bmd", "Blackmagic", 1, FamilyStatus.NEEDS_SAMPLE, True),
-    "dji": FamilyInfo("dji", "DJI", 2, FamilyStatus.NEEDS_SAMPLE, False),
+    # BRAW slate proven 2026-12-08; detection only — Resolve assigns the
+    # generation itself from the same tags, so the planner never writes.
+    "bmd": FamilyInfo("bmd", "Blackmagic", 1, FamilyStatus.READY, True),
+    # DJI: MP4 keys (Pocket 4P) and djmd protobuf (Pocket 3) proven 2026-12-08.
+    "dji": FamilyInfo("dji", "DJI", 1, FamilyStatus.READY, True),
+    # Panasonic: P2 ClipMain XML (GH7 V-Log) proven 2026-12-08.
+    "panasonic": FamilyInfo("panasonic", "Panasonic", 1, FamilyStatus.READY, True),
     "canon": FamilyInfo("canon", "Canon", 2, FamilyStatus.NEEDS_SAMPLE, False),
-    "panasonic": FamilyInfo("panasonic", "Panasonic", 2, FamilyStatus.NEEDS_SAMPLE, False),
     "fujifilm": FamilyInfo("fujifilm", "Fujifilm", 2, FamilyStatus.NEEDS_SAMPLE, False),
 }

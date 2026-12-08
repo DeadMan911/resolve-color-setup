@@ -52,11 +52,19 @@ telemetry_parser/matplotlib/exiftool.
 
 ## 5. Реестр вендоров (tier-модель детекта)
 
-- **T1 — контейнерные теги, доказуемо**: Sony NRT XML (готов); BMD `colr`/метаданные
-  (следующий кандидат, теги пишутся в контейнер).
-- **T2 — вендорские боксы/XMP, нужны живые образцы**: DJI (D-Log M), Canon
-  (C-Log2/3), Panasonic (V-Log), Fujifilm (F-Log). Добавляются только с
-  реальным файлом-образцом и тестом на нём.
+- **T1 — контейнерные теги, доказуемо (готово, живые образцы 2026-12-08)**:
+  - **Sony** — NRT XML в `nrtm`/`meta` → `S-Gamut3.Cine/S-Log3` и др.;
+  - **Panasonic** — P2 `ClipMain` XML в `meta/xml ` (`CaptureGamma/CaptureGamut`),
+    запись `Panasonic V-Gamut/V-Log` подтверждена живьём;
+  - **DJI** — `moov/meta` keys (`com.dji.camera.ColorGammaSxS`) и `djmd` protobuf
+    (`stream_meta.color_mode`), запись `DJI D-Gamut/D-Log` подтверждена;
+    D-Log M отдельного ICS в Resolve не имеет → skip с причиной;
+  - **Blackmagic RAW** — слейт в хвостовом `moov/meta` (`viewing_gamma`,
+    `viewing_bmdgen`): только детект, запись не нужна — Resolve выводит
+    поколение из этих же тегов (проверено: ICS `Broadcast Film Gen 4`,
+    IG `Film Gen 5`).
+- **T2 — вендорские боксы/XMP, нужны живые образцы**: Canon (C-Log2/3),
+  Fujifilm (F-Log). Добавляются только с реальным файлом-образцом и тестом.
 - **T3 — имена файлов/сайдкары**: **запрещены** (недоказуемо).
 Неизвестно → skip с человекочитаемой причиной в отчёте; угадывание запрещено.
 

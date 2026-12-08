@@ -167,3 +167,29 @@
 Python, macOS, PySide6 и установленный Resolve при старте GUI. Несовпадение не
 блокирует запуск, но выводится предупреждением в статус-баре (и в tooltip).
 Проверка покрыта тестами `tests/test_compat.py`.
+
+### 5.1. Живая проверка вендоров и записи ICS (2026-12-08)
+
+Проект `resolve-color-setup project`, 4 клипа; медиафайлы открывались только на
+чтение. Детект по контейнеру — миллисекунды; запись выполнена в метаданные
+проекта и откачена по журналу.
+
+| Вендор / файл | Источник детекта | Профиль | Resolve по умолчанию | Запись ICS |
+|---|---|---|---|---|
+| Panasonic GH7 `P1020239.MP4` | P2 `ClipMain` XML в `meta/xml ` | V-Log / V-Gamut | `Rec.709 (Scene)` | `Panasonic V-Gamut/V-Log` ✅ (IG → `Panasonic V-Log`) |
+| DJI Pocket 4P `DJI_..._D.MP4` | `moov/meta` keys `com.dji.camera.ColorGammaSxS` | D-Log / D-Gamut | `Rec.709 (Scene)` | `DJI D-Gamut/D-Log` ✅ |
+| DJI Pocket 3 `DJI_..._D.MP4` | `djmd` protobuf `StreamMeta.color_mode` = 19 | D-Log M / D-Gamut | `Rec.709 (Scene)` | ❌ отдельного ICS в Resolve нет — skip с причиной |
+| BRAW Pocket 4K `A047_...braw` | `moov/meta` слейт (`viewing_gamma`, `viewing_bmdgen`) | Film Gen 5 | ICS `Broadcast Film Gen 4`, IG `Film Gen 5` | не пишем: Resolve ставит поколение из этих же тегов |
+
+Проверенные протоколом записи строки (set + read back через
+`separateColorSpaceAndGamma` 1→0→1):
+
+- **Принято:** `Panasonic V-Gamut/V-Log`, `DJI D-Gamut/D-Log`,
+  `Blackmagic Design Film Gen 5`, `Blackmagic Design Video Gen 5`.
+  При записи ICS Resolve сам выставляет парную Input Gamma.
+- **Отклонено (return `False`):** `DJI D-Gamut/D-Log M`, `DJI D-Log`,
+  `DJI D-Gamut`, `Blackmagic Design Broadcast Film Gen 5`,
+  `Blackmagic Design Film`, `Rec.709`. Отдельная запись `Input Gamma` всегда
+  возвращает `False`: gamma задаётся только парой через ICS.
+- **Вывод:** не изобретать комбинированные строки — писать только подтверждённые
+  пары; всё остальное — skip с причиной.

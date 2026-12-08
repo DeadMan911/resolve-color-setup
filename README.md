@@ -7,17 +7,20 @@
 
 ## Статус
 
-- Ядро готово и покрыто тестами: детект Sony NRT XML (<10 мс/файл), маппинг
-  профилей → ICS, планировщик (only-empty + skip-reasons), слой записи с
-  guard/mode-switch/ledger/revert, CLI `scan|preview|apply|undo`.
+- Ядро готово и покрыто тестами: детект Sony NRT XML, Panasonic P2 XML, DJI
+  (mp4 keys + djmd protobuf), Blackmagic RAW slate (<20 мс/файл), маппинг
+  профилей → ICS, планировщик (только пустые / исправление неверных + skip-reasons),
+  слой записи с guard/mode-switch/ledger/revert, CLI `scan|preview|apply|undo`.
 - GUI v0.1 (Gate 2) готов: окно по макету v3, QSettings, воркеры, версионный
   гейт; offscreen-тесты и реальные скриншоты — `docs/mockups/app_v0_1_*.png`.
 - Целевое окружение: macOS 15+ / Apple Silicon / Resolve 19.1+ / PySide6 6.12.x;
   факт проверки и гейт — `docs/version-matrix.md` §5.
-- Вендоры: Sony готов (T1, NRT XML); BMD — T1, детектор `colr`/CICP в разработке
-  (живые образцы у владельца есть); DJI/Canon/Panasonic/Fujifilm — T2, только по
-  живым образцам. Гейтинг семейств: CLI `--families`, в GUI — галочки по реестру
-  (`NEEDS_SAMPLE` недоступны до подтверждения образцом).
+- Вендоры (проверено на живых образцах 2026-12-08): **Sony** — NRT XML;
+  **Panasonic** — P2 XML, запись `Panasonic V-Gamut/V-Log` ✅; **DJI** — mp4 keys
+  и djmd, запись `DJI D-Gamut/D-Log` ✅ (D-Log M отдельного ICS не имеет — skip);
+  **Blackmagic RAW** — детект слейта, Resolve ставит поколение сам, не пишем.
+  **Canon/Fujifilm** — T2, ждут живой образец; в GUI выключены. Гейтинг:
+  CLI `--families`, в GUI — галочки по реестру (`NEEDS_SAMPLE` недоступны).
 
 ## Быстрый старт (CLI)
 

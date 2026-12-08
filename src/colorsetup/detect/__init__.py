@@ -29,6 +29,7 @@ class Detection:
     primaries: str | None
     source: str | None  # e.g. 'nrt' (container NRT XML), 'colr', 'xmp'
     skip_reason: str | None = None  # why nothing was found (family gating)
+    note: str | None = None  # human-readable profile name (vendor wording)
 
     @property
     def detected(self) -> bool:
@@ -89,6 +90,9 @@ def detect(
 
 
 # ---- built-in vendors (import order = priority) ---------------------------
+from . import bmd as _bmd  # noqa: E402,F401
+from . import dji as _dji  # noqa: E402,F401
+from . import panasonic as _panasonic  # noqa: E402,F401
 from . import sony as _sony  # noqa: E402,F401  (registry side effects)
 
 REGISTRY = registry

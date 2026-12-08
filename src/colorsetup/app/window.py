@@ -29,7 +29,7 @@ from PySide6.QtWidgets import (
 from ..cli import LedgerStore, default_ledger_dir
 from ..compat import check_environment
 from ..detect.registry import FAMILIES, FamilyInfo, FamilyStatus
-from ..plan import AutocolorRow
+from ..plan import ALREADY_CORRECT, ALREADY_SET, AutocolorRow
 from ..pool_write import ExecutionReport, PoolSession
 from . import service
 from .settings import GuiSettings
@@ -39,7 +39,6 @@ from .workers import FunctionWorker
 __all__ = ["MainWindow"]
 
 TABLE_HEADERS = ("Клип", "Текущий ICS", "Гамма · Гамут", "План / Причина")
-ALREADY_SET = "уже выставлено"  # keep in sync with colorsetup.plan
 
 
 class _Card(QFrame):
@@ -81,19 +80,25 @@ def _divider() -> QFrame:
     return line
 
 
+_READY_HINTS = {
+    "sony": "готов · NRT XML",
+    "bmd": "BRAW · Resolve ставит сам",
+    "dji": "готов · mp4 keys/djmd",
+    "panasonic": "готов · P2 XML (V-Log)",
+}
+
+
 def _family_hint(family_id: str, info: FamilyInfo) -> str:
     if info.status is FamilyStatus.READY:
-        return "готов · NRT XML" if family_id == "sony" else "готов"
-    if family_id == "bmd":
-        return "colr — в разработке (T1)"
+        return _READY_HINTS.get(family_id, "готов")
     return f"нужен живой образец (T{info.tier})"
 
 
 def _row_summary(rows: list[AutocolorRow]) -> str:
     planned = sum(1 for row in rows if row.planned)
-    already = sum(1 for row in rows if row.skip_reason == ALREADY_SET)
+    already = sum(1 for row in rows if row.skip_reason in (ALREADY_SET, ALREADY_CORRECT))
     skipped = len(rows) - planned - already
-    return f"{len(rows)} клипов: {planned} к записи · {already} уже выставлено · {skipped} skip"
+    return f"{len(rows)} клипов: {planned} к записи · {already} без изменений · {skipped} skip"
 
 
 class MainWindow(QWidget):
@@ -171,6 +176,12 @@ class MainWindow(QWidget):
         self._only_empty = QCheckBox("Только пустые поля")
         self._only_empty.setObjectName("onlyEmpty")
         layout.addWidget(_indent(self._only_empty, 22))
+        correction_note = _label(
+            "Без галочки: неверные значения исправляются по метаданным (Rec.709 → ICS камеры).",
+            "meta",
+        )
+        correction_note.setWordWrap(True)
+        layout.addWidget(_indent(correction_note, 22))
 
         self._dry_run = QCheckBox("Dry-run отчёт (только превью)")
         self._dry_run.setObjectName("dryRun")
@@ -233,6 +244,8 @@ class MainWindow(QWidget):
         table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         header = table.horizontalHeader()
+        # Equal share for all columns: long clip names and skip reasons are
+        # elided here and shown in full in the item tooltip.
         header.setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         header.setStretchLastSection(False)
         self._table = table

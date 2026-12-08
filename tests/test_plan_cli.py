@@ -158,7 +158,7 @@ def test_cli_preview_apply_undo(tmp_path: Path) -> None:
 
     # idempotent second run: nothing left to write
     report2, rows2 = cli.apply(session, ledger=ledger)
-    assert report2.ok and all(r.skip_reason == "уже выставлено" for r in rows2)
+    assert report2.ok and all(r.skip_reason in ("уже выставлено", "уже верно") for r in rows2)
 
     back = cli.undo(session, ledger)
     assert back.ok or back.errors  # revert-to-empty is a known open question
@@ -181,7 +181,7 @@ def test_cli_scan_families_flag(tmp_path: Path, make_sony_mp4, capsys) -> None:
 
 def test_cli_scan_families_needs_sample_warning(tmp_path: Path, make_sony_mp4, capsys) -> None:
     make_sony_mp4("a.mp4")
-    code = cli.main(["scan", "--families", "dji", str(tmp_path)])
+    code = cli.main(["scan", "--families", "canon", str(tmp_path)])
     captured = capsys.readouterr()
     assert code == 0
     assert "живой образец" in captured.err
