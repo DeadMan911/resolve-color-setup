@@ -214,3 +214,34 @@ def test_unknown_colr_codes_are_not_guessed(tmp_path: Path) -> None:
     path = tmp_path / "weird.mov"
     path.write_bytes(_mov(_box(b"colr", b"nclx" + struct.pack(">HHH", 11, 22, 0) + b"\x01")))
     assert ColrDetector().detect(path).detected is False
+
+
+def test_codec_details_hvcc_bit_depth_and_chroma(tmp_path: Path) -> None:
+    """ISO 14496-15 config record: chromaFormat=1 (4:2:0), depth 10 (live-verified)."""
+    hvc_body = bytes.fromhex("012220000000000000000096f000fcfdfafa00000f03200001002240010c01")
+    hvc = _box(b"hvcC", hvc_body)
+    hvc1 = _box(b"hvc1", b"\x00" * 78 + hvc)
+    stsd = _box(b"stsd", b"\x00" * 4 + struct.pack(">I", 1) + hvc1)
+    stbl = _box(b"stbl", stsd)
+    trak = _box(b"trak", _box(b"mdia", _box(b"hdlr", b"\x00" * 8 + b"vide" + b"\x00" * 12) + _box(b"minf", stbl)))
+    path = tmp_path / "dji.mov"
+    path.write_bytes(_box(b"ftyp", b"isom") + _box(b"mdat", b"\x00" * 16) + _box(b"moov", trak))
+
+    from colorsetup.detect.capture_meta import codec_details, container_brand
+
+    assert codec_details(path) == {"Битность": "10 бит", "Субдискретизация": "4:2:0"}
+    assert container_brand(path) == "MP4"
+
+
+def test_codec_details_ignores_audio_tracks(tmp_path: Path) -> None:
+    """An audio-only mov (hdlr soun) yields nothing — no hvcC guessing."""
+    mp4a = _box(b"mp4a", b"\x00" * 78 + _box(b"hvcC", bytes(24)))
+    stsd = _box(b"stsd", b"\x00" * 4 + struct.pack(">I", 1) + mp4a)
+    stbl = _box(b"stbl", stsd)
+    trak = _box(b"trak", _box(b"mdia", _box(b"minf", _box(b"hdlr", b"\x00" * 8 + b"soun" + b"\x00" * 12) + stbl)))
+    path = tmp_path / "audio.mov"
+    path.write_bytes(_box(b"ftyp", b"isom") + _box(b"moov", trak))
+
+    from colorsetup.detect.capture_meta import codec_details
+
+    assert codec_details(path) == {}

@@ -9,6 +9,7 @@ detection.  Read-only; a button copies everything as text.
 from __future__ import annotations
 
 from datetime import datetime
+from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QGuiApplication
@@ -21,7 +22,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..detect.capture_meta import capture_metadata
+from ..detect.capture_meta import capture_metadata, codec_details, container_brand
 from ..plan import AutocolorRow
 from .i18n import t
 from .theme import SURFACE, TEXT, TEXT_FAINT
@@ -144,8 +145,17 @@ class MetadataInspector(QDialog):
         if capture_rows:
             sections.append((t("СЪЁМКА"), capture_rows))
 
-        if prop is not None:
-            sections.append((t("ФОРМАТ"), _pick(prop, _FORMAT_KEYS)))
+        format_rows = _pick(prop, _FORMAT_KEYS) if prop is not None else []
+        if path:
+            format_rows += [(t(k), v) for k, v in codec_details(path).items()]
+            container = container_brand(path)
+            if container:
+                format_rows.append((t("Контейнер"), container))
+            bitrate = _avg_bitrate(prop, path)
+            if bitrate:
+                format_rows.append((t("Битрейт (сред.)"), bitrate))
+        if format_rows:
+            sections.append((t("ФОРМАТ"), format_rows))
             camera = _pick(prop, _CAMERA_KEYS)
             if camera:
                 sections.append((t("КАМЕРА"), camera))
@@ -197,6 +207,24 @@ class MetadataInspector(QDialog):
             if y + height > available.bottom():
                 y = max(available.top(), available.bottom() - height - 12)
         self.move(x, y)
+
+
+def _avg_bitrate(prop, path: str) -> str | None:  # noqa: ANN001 - getter
+    if prop is None:
+        return None
+    try:
+        frames = int(prop("Frames") or 0)
+        fps = float(prop("FPS") or 0)
+        size = Path(path).stat().st_size
+    except (ValueError, TypeError, OSError):
+        return None
+    if frames <= 0 or fps <= 0:
+        return None
+    seconds = frames / fps
+    mbps = size * 8 / seconds / 1_000_000
+    if mbps < 0.1:
+        return None
+    return f"≈ {mbps:.0f} {t('Мбит/с')}"
 
 
 def _getter(clip: object | None):

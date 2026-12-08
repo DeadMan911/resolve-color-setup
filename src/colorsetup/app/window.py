@@ -93,6 +93,9 @@ _READY_HINTS = {
 }
 
 
+_READY_HINTS.update({"colr": "контейнер · ISO 23001-8"})
+
+
 def _family_hint(family_id: str, info: FamilyInfo) -> str:
     if info.status is FamilyStatus.READY:
         return t(_READY_HINTS.get(family_id, "готов"))
@@ -205,7 +208,7 @@ class MainWindow(QWidget):
         layout.addWidget(_indent(self._dry_run, 22))
 
         layout.addWidget(_divider())
-        self._families_title = _label("ПРОИЗВОДИТЕЛИ КАМЕР", "sectionHeader")
+        self._families_title = _label("ИСТОЧНИКИ ПРОФИЛЯ", "sectionHeader")
         layout.addWidget(self._families_title)
 
         self._family_boxes: dict[str, QCheckBox] = {}
@@ -343,7 +346,7 @@ class MainWindow(QWidget):
         """Retranslate every static text for the active language."""
         self._options_title.setText(t("ПАРАМЕТРЫ"))
         self._preview_title.setText(t("ВИДЕОФАЙЛЫ"))
-        self._families_title.setText(t("ПРОИЗВОДИТЕЛИ КАМЕР"))
+        self._families_title.setText(t("ИСТОЧНИКИ ПРОФИЛЯ"))
         self._master.setText(t("Применять ICS / IG"))
         self._only_empty.setText(t("Заполнять только пустые"))
         self._dry_run.setText(t("Без записи (только отчёт)"))
