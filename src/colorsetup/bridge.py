@@ -25,6 +25,22 @@ _SCRIPT_PATHS: Final[tuple[str, str]] = (
 _SCRIPT_LIB: Final[str] = str(
     Path("/Library/Application Support/Blackmagic Design/DaVinci Resolve/Developer/Scripting/fusionscript.so")
 )
+# Windows external-scripting locations (Scripting API docs; see
+# docs/version-matrix.md §1e).  Environment overrides always win.
+_WIN_SCRIPT_PATHS: Final[tuple[str, str]] = (
+    "C:/ProgramData/Blackmagic Design/DaVinci Resolve/Support/Developer/Scripting",
+    "C:/ProgramData/Blackmagic Design/DaVinci Resolve/Support/Developer/Scripting/Modules",
+)
+_WIN_SCRIPT_LIB: Final[str] = "C:\\Program Files\\Blackmagic Design\\DaVinci Resolve\\fusionscript.dll"
+
+
+def _default_paths() -> tuple[str, str, str]:
+    """(api, modules, lib) defaults for the current platform."""
+    if sys.platform == "win32":
+        api, modules = _WIN_SCRIPT_PATHS
+        return api, modules, _WIN_SCRIPT_LIB
+    api, modules = _SCRIPT_PATHS
+    return api, modules, _SCRIPT_LIB
 
 
 class BridgeError(RuntimeError):
@@ -36,10 +52,11 @@ class BridgeError(RuntimeError):
 
 
 def _ensure_script_paths() -> None:
-    api = os.environ.get("RESOLVE_SCRIPT_API", _SCRIPT_PATHS[0])
-    modules = os.environ.get("RESOLVE_SCRIPT_MODULES", _SCRIPT_PATHS[1])
+    api_default, modules_default, lib_default = _default_paths()
+    api = os.environ.get("RESOLVE_SCRIPT_API", api_default)
+    modules = os.environ.get("RESOLVE_SCRIPT_MODULES", modules_default)
     os.environ.setdefault("RESOLVE_SCRIPT_API", api)
-    os.environ.setdefault("RESOLVE_SCRIPT_LIB", _SCRIPT_LIB)
+    os.environ.setdefault("RESOLVE_SCRIPT_LIB", lib_default)
     for path in (modules, api):
         if path and path not in sys.path:
             sys.path.insert(0, path)
