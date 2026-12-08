@@ -16,7 +16,7 @@ from pathlib import Path
 from . import detect as detect_mod
 from .detect.registry import FAMILIES, FamilyStatus
 from .mapping import map_detection
-from .plan import AutocolorRow, build_autocolor_plan
+from .plan import AutocolorRow, build_autocolor_plan, video_clips
 from .pool_write import (
     ExecutionReport,
     PoolSession,
@@ -92,7 +92,10 @@ def preview(
     enabled_families: frozenset[str] | None = None,
 ) -> tuple[list[AutocolorRow], list[str]]:
     plan, rows = build_autocolor_plan(
-        session.clips, _clip_paths(session), only_empty=only_empty, enabled_families=enabled_families
+        video_clips(session.clips),
+        _clip_paths(session),
+        only_empty=only_empty,
+        enabled_families=enabled_families,
     )
     return rows, plan.skips
 
@@ -105,7 +108,10 @@ def apply(
     ledger: LedgerStore | None = None,
 ) -> tuple[ExecutionReport, list[AutocolorRow]]:
     plan, rows = build_autocolor_plan(
-        session.clips, _clip_paths(session), only_empty=only_empty, enabled_families=enabled_families
+        video_clips(session.clips),
+        _clip_paths(session),
+        only_empty=only_empty,
+        enabled_families=enabled_families,
     )
     report = execute_plan(session, plan, apply=True)
     if report.ok and report.ledger and ledger is not None:

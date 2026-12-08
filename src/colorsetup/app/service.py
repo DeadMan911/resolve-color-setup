@@ -9,9 +9,15 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from ..plan import AutocolorRow, build_autocolor_plan
-from ..pool_write import ExecutionReport, PoolSession, execute_plan
+from ..plan import video_clips as plan_video_clips
+from ..pool_write import ExecutionReport, PoolClipHandle, PoolSession, execute_plan
 
-__all__ = ["clip_paths", "scan_pool", "write_pool"]
+__all__ = ["clip_paths", "scan_pool", "video_clips", "write_pool"]
+
+
+def video_clips(session: PoolSession) -> dict[str, PoolClipHandle]:
+    """Video-media pool clips only (delegate to the planner filter)."""
+    return plan_video_clips(session.clips)
 
 
 def clip_paths(session: PoolSession) -> dict[str, str]:
@@ -28,9 +34,9 @@ def scan_pool(
     only_empty: bool = True,
     enabled_families: frozenset[str] | None = None,
 ) -> list[AutocolorRow]:
-    """Build the dry-run preview rows without touching Resolve."""
+    """Build the dry-run preview rows without touching Resolve (video only)."""
     _plan, rows = build_autocolor_plan(
-        session.clips,
+        plan_video_clips(session.clips),
         clip_paths(session),
         only_empty=only_empty,
         enabled_families=enabled_families,
@@ -47,7 +53,7 @@ def write_pool(
 ) -> tuple[ExecutionReport, list[AutocolorRow]]:
     """Dry-run (``apply=False``) or execute the plan; rows reflect the plan."""
     plan, rows = build_autocolor_plan(
-        session.clips,
+        plan_video_clips(session.clips),
         clip_paths(session),
         only_empty=only_empty,
         enabled_families=enabled_families,

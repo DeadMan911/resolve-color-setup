@@ -24,11 +24,39 @@ from .pool_write import (
     build_plan,
 )
 
-__all__ = ["ALREADY_CORRECT", "ALREADY_SET", "AutocolorRow", "build_autocolor_plan"]
+__all__ = ["ALREADY_CORRECT", "ALREADY_SET", "AutocolorRow", "build_autocolor_plan", "video_clips"]
 
 # Keep in sync with colorsetup.app.window (row summary counters).
-ALREADY_SET = "уже выставлено"
+ALREADY_SET = "уже заполнено"
 ALREADY_CORRECT = "уже верно"
+
+# Media pool holds timelines, stills and audio too; ICS metadata exists only
+# for video clips.  Resolve marks the type in GetClipProperty("Type")
+# ("Video" / "Timeline" / "Still" / "Audio"); the suffix check is the fallback
+# for API variants that omit the property.
+_VIDEO_SUFFIXES = frozenset({".mp4", ".mov", ".mxf", ".braw", ".mxs"})
+
+
+def video_clips(clips: Mapping[str, PoolClipHandle]) -> dict[str, PoolClipHandle]:
+    """Pool clips that can carry an Input Color Space (video media only).
+
+    Resolve 21.2.1 reports ``Type`` as ``Video``, ``Video + Audio`` (real
+    camera media), ``Timeline``, ``Still`` or ``Audio`` — anything containing
+    "Video" is media we can plan; the rest is dropped.
+    """
+    out: dict[str, PoolClipHandle] = {}
+    for name, clip in clips.items():
+        try:
+            clip_type = str(clip.get_property("Type") or "")
+        except Exception:  # noqa: BLE001 - absent property on mocks
+            clip_type = ""
+        if clip_type:
+            if "video" not in clip_type.lower():
+                continue
+        elif not name.lower().endswith(tuple(_VIDEO_SUFFIXES)):
+            continue
+        out[name] = clip
+    return out
 
 
 @dataclass(frozen=True)
@@ -72,8 +100,8 @@ def build_autocolor_plan(
             rows.append(AutocolorRow(name, current, None, None, None, None, ALREADY_SET))
             continue
         if not path:
-            rows.append(AutocolorRow(name, current, None, None, None, None, "нет пути к файлу"))
-            skips.append(f"{name}: нет пути к файлу")
+            rows.append(AutocolorRow(name, current, None, None, None, None, "файл не найден на диске"))
+            skips.append(f"{name}: файл не найден на диске")
             continue
         det: Detection = probe(path)
         result = map_detection(det)

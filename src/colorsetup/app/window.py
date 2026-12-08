@@ -40,7 +40,7 @@ from .workers import FunctionWorker
 
 __all__ = ["MainWindow"]
 
-TABLE_HEADERS = ("Клип", "Текущий ICS", "Гамма · Гамут", "План / Причина")
+TABLE_HEADERS = ("Файл", "Текущий ICS", "Определено из файла", "Действие / Причина")
 
 
 class _Card(QFrame):
@@ -175,29 +175,29 @@ class MainWindow(QWidget):
         card = _card()
         card.setFixedWidth(320)
         layout = card.body
-        self._options_title = _label("ОПЦИИ", "cardTitle")
+        self._options_title = _label("ПАРАМЕТРЫ", "cardTitle")
         layout.addWidget(self._options_title)
 
         self._master = QCheckBox("Применять ICS / IG")
         self._master.setObjectName("masterEnable")
         layout.addWidget(self._master)
 
-        self._only_empty = QCheckBox("Только пустые поля")
+        self._only_empty = QCheckBox("Заполнять только пустые")
         self._only_empty.setObjectName("onlyEmpty")
         layout.addWidget(_indent(self._only_empty, 22))
         self._correction_note = _label(
-            "Без галочки: неверные значения исправляются по метаданным (Rec.709 → ICS камеры).",
+            "Если выключено: неверные значения исправляются по метаданным файла (Rec.709 → ICS камеры).",
             "meta",
         )
         self._correction_note.setWordWrap(True)
         layout.addWidget(_indent(self._correction_note, 22))
 
-        self._dry_run = QCheckBox("Dry-run отчёт (только превью)")
+        self._dry_run = QCheckBox("Без записи (только отчёт)")
         self._dry_run.setObjectName("dryRun")
         layout.addWidget(_indent(self._dry_run, 22))
 
         layout.addWidget(_divider())
-        self._families_title = _label("СЕМЕЙСТВА КАМЕР", "sectionHeader")
+        self._families_title = _label("ПРОИЗВОДИТЕЛИ КАМЕР", "sectionHeader")
         layout.addWidget(self._families_title)
 
         self._family_boxes: dict[str, QCheckBox] = {}
@@ -222,7 +222,7 @@ class MainWindow(QWidget):
             self._family_hints[family_id] = hint
 
         self._family_note = _label(
-            "Семейство можно включить, только когда его детектор подтверждён живым образцом.", "meta"
+            "Производитель доступен, когда распознавание подтверждено на реальном файле.", "meta"
         )
         self._family_note.setWordWrap(True)
         layout.addWidget(self._family_note)
@@ -249,13 +249,13 @@ class MainWindow(QWidget):
     def _build_preview_card(self) -> _Card:
         card = _card()
         layout = card.body
-        self._preview_title = _label("ПРЕВЬЮ МЕДИАПУЛА", "cardTitle")
+        self._preview_title = _label("ВИДЕОФАЙЛЫ", "cardTitle")
         layout.addWidget(self._preview_title)
 
         self._stack = QStackedLayout()
         self._empty_state = _label(
-            "Отсканируйте медиапул — здесь появится превью:\n"
-            "клип · текущий ICS · детект · план или причина skip",
+            "Нажмите «Сканировать» — здесь появится список видеофайлов:\n"
+            "файл · текущий ICS · определено из файла · действие или причина",
             "emptyState",
             align=Qt.AlignmentFlag.AlignCenter,
         )
@@ -331,17 +331,17 @@ class MainWindow(QWidget):
 
     def _apply_texts(self) -> None:
         """Retranslate every static text for the active language."""
-        self._options_title.setText(t("ОПЦИИ"))
-        self._preview_title.setText(t("ПРЕВЬЮ МЕДИАПУЛА"))
-        self._families_title.setText(t("СЕМЕЙСТВА КАМЕР"))
+        self._options_title.setText(t("ПАРАМЕТРЫ"))
+        self._preview_title.setText(t("ВИДЕОФАЙЛЫ"))
+        self._families_title.setText(t("ПРОИЗВОДИТЕЛИ КАМЕР"))
         self._master.setText(t("Применять ICS / IG"))
-        self._only_empty.setText(t("Только пустые поля"))
-        self._dry_run.setText(t("Dry-run отчёт (только превью)"))
+        self._only_empty.setText(t("Заполнять только пустые"))
+        self._dry_run.setText(t("Без записи (только отчёт)"))
         self._correction_note.setText(
-            t("Без галочки: неверные значения исправляются по метаданным (Rec.709 → ICS камеры).")
+            t("Если выключено: неверные значения исправляются по метаданным файла (Rec.709 → ICS камеры).")
         )
         self._family_note.setText(
-            t("Семейство можно включить, только когда его детектор подтверждён живым образцом.")
+            t("Производитель доступен, когда распознавание подтверждено на реальном файле.")
         )
         self._language_label.setText(t("Язык интерфейса"))
         self._empty_state.setText(
@@ -382,10 +382,14 @@ class MainWindow(QWidget):
     def _on_scan(self) -> None:
         only_empty = self._settings.only_empty
         families = self._settings.enabled_families()
-        self._set_busy(True, t("Сканирование медиапула…"))
+        self._set_busy(True, t("Сканирование видеофайлов…"))
 
         def job() -> tuple[PoolSession, list[AutocolorRow]]:
-            session = self._session or self._session_factory()
+            # Always reconnect: the operator may have switched projects in
+            # Resolve since the last scan; a cached session would show stale
+            # clips and "no file path" rows.
+            session = self._session_factory()
+            self._session = session
             return session, service.scan_pool(session, only_empty=only_empty, enabled_families=families)
 
         self._start_worker(job, self._scan_done, self._worker_failed)
@@ -396,10 +400,10 @@ class MainWindow(QWidget):
         apply = not self._settings.dry_run
         only_empty = self._settings.only_empty
         families = self._settings.enabled_families()
-        self._set_busy(True, t("Применение…") if apply else t("Dry-run отчёт…"))
+        self._set_busy(True, t("Запись в медиапул…") if apply else t("Формирование отчёта…"))
 
         def job() -> tuple[PoolSession, ExecutionReport, list[AutocolorRow]]:
-            session = self._session or self._session_factory()
+            session = self._session_factory()  # fresh: project may have changed
             report, _planned = service.write_pool(
                 session, only_empty=only_empty, enabled_families=families, apply=apply
             )
@@ -422,7 +426,7 @@ class MainWindow(QWidget):
         def job() -> tuple[PoolSession, ExecutionReport, list[AutocolorRow]]:
             from ..pool_write import revert_ledger
 
-            session = self._session or self._session_factory()
+            session = self._session_factory()  # fresh: project may have changed
             report = revert_ledger(session, ledger_rows)
             rows = service.scan_pool(session, only_empty=only_empty, enabled_families=families)
             return session, report, rows
@@ -466,7 +470,7 @@ class MainWindow(QWidget):
         self._rows = rows
         self._fill_table(rows)
         self._update_context(session)
-        self._set_status(f"{_row_summary(rows)} · {t('dry-run: записи не было')}")
+        self._set_status(f"{_row_summary(rows)} · {t('отчёт: без записи')}")
         self._update_controls()
 
     def _apply_done(self, result: tuple[PoolSession, ExecutionReport, list[AutocolorRow]]) -> None:
@@ -532,8 +536,8 @@ class MainWindow(QWidget):
 
     def _idle_status(self) -> str:
         return t(
-            "Готово · мастер-галочка выключена: запись ICS/IG не выполняется "
-            "· «Сканировать» даёт только dry-run превью"
+            "Готово · запись отключена — приложение ничего не меняет в проекте; "
+            "«Сканировать» показывает только отчёт"
         )
 
     def _set_status(self, text: str) -> None:

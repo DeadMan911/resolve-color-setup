@@ -113,7 +113,7 @@ def test_plan_only_empty_and_mapping(tmp_path: Path) -> None:
     )
     ops = [op for op in plan.ops if isinstance(op, OpSetInputColorSpace)]
     assert len(ops) == 1 and ops[0].value == "S-Gamut3.Cine/S-Log3"
-    assert any(r.skip_reason == "уже выставлено" for r in rows)
+    assert any(r.skip_reason == "уже заполнено" for r in rows)
 
 
 def test_plan_respects_enabled_families(tmp_path: Path, make_sony_mp4) -> None:
@@ -158,7 +158,7 @@ def test_cli_preview_apply_undo(tmp_path: Path) -> None:
 
     # idempotent second run: nothing left to write
     report2, rows2 = cli.apply(session, ledger=ledger)
-    assert report2.ok and all(r.skip_reason in ("уже выставлено", "уже верно") for r in rows2)
+    assert report2.ok and all(r.skip_reason in ("уже заполнено", "уже верно") for r in rows2)
 
     back = cli.undo(session, ledger)
     assert back.ok or back.errors  # revert-to-empty is a known open question

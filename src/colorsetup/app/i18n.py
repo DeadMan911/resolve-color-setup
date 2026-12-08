@@ -21,46 +21,46 @@ _en: dict[str, str] = {
     "Медиапул": "Media pool",
     "Resolve не подключён": "Resolve not connected",
     "Resolve подключён": "Resolve connected",
-    "ОПЦИИ": "OPTIONS",
+    "ПАРАМЕТРЫ": "OPTIONS",
     "Применять ICS / IG": "Apply ICS / IG",
-    "Только пустые поля": "Only empty fields",
-    "Без галочки: неверные значения исправляются по метаданным (Rec.709 → ICS камеры).": "Unchecked: wrong values are corrected from file metadata"
+    "Заполнять только пустые": "Fill only empty fields",
+    "Если выключено: неверные значения исправляются по метаданным файла (Rec.709 → ICS камеры).": "Unchecked: wrong values are also corrected from file metadata"
     " (Rec.709 → camera ICS).",
-    "Dry-run отчёт (только превью)": "Dry-run report (preview only)",
-    "СЕМЕЙСТВА КАМЕР": "CAMERA FAMILIES",
-    "Семейство можно включить, только когда его детектор подтверждён живым образцом.": "A family can be enabled only when its detector"
-    " is proven on a live sample.",
-    "ПРЕВЬЮ МЕДИАПУЛА": "MEDIA POOL PREVIEW",
-    "Отсканируйте медиапул — здесь появится превью:\n"
-    "клип · текущий ICS · детект · план или причина skip": "Scan the media pool — the preview appears here:\n"
-    "clip · current ICS · detection · plan or skip reason",
+    "Без записи (только отчёт)": "Report only (no writes)",
+    "ПРОИЗВОДИТЕЛИ КАМЕР": "CAMERA VENDORS",
+    "Производитель доступен, когда распознавание подтверждено на реальном файле.": "A vendor can be enabled only after its detection is"
+    " proven on a real sample file.",
+    "ВИДЕОФАЙЛЫ": "VIDEO FILES",
+    "Нажмите «Сканировать» — здесь появится список видеофайлов:\n"
+    "файл · текущий ICS · определено из файла · действие или причина": "Press Scan — the list of video files appears here:\n"
+    "file · current ICS · detected from file · action or reason",
     "Сканировать": "Scan",
     "Применить": "Apply",
     "Откатить": "Undo",
-    "Сканирование медиапула…": "Scanning media pool…",
-    "Применение…": "Applying…",
-    "Dry-run отчёт…": "Dry-run report…",
+    "Сканирование видеофайлов…": "Scanning video files…",
+    "Запись в медиапул…": "Writing to media pool…",
+    "Формирование отчёта…": "Preparing report…",
     "Откат по журналу…": "Undoing from ledger…",
     "Журнал записей пуст — откатывать нечего": "Ledger is empty — nothing to undo",
-    "Готово · мастер-галочка выключена: запись ICS/IG не выполняется "
-    "· «Сканировать» даёт только dry-run превью": "Ready · master switch is off: no ICS/IG writes "
-    "· Scan produces a dry-run preview only",
+    "Готово · запись отключена — приложение ничего не меняет в проекте; "
+    "«Сканировать» показывает только отчёт": "Ready · writes are off — the app changes nothing in the project; "
+    "Scan produces a report only",
     # table
-    "Клип": "Clip",
+    "Файл": "File",
     "Текущий ICS": "Current ICS",
-    "Гамма · Гамут": "Gamma · Gamut",
-    "План / Причина": "Plan / Reason",
+    "Определено из файла": "Detected from file",
+    "Действие / Причина": "Action / Reason",
     "(пусто)": "(empty)",
     # row states (plan.py canonical values)
-    "уже выставлено": "already set",
+    "уже заполнено": "already set",
     "уже верно": "already correct",
-    "нет пути к файлу": "no file path",
+    "файл не найден на диске": "file not found on disk",
     "стандартный профиль (Rec.709) — не трогаем": "standard profile (Rec.709) — left alone",
     # status fragments
-    "клипов": "clips",
+    "файлов": "files",
     "к записи": "to write",
     "без изменений": "unchanged",
-    "dry-run: записи не было": "dry-run: nothing was written",
+    "отчёт: без записи": "report: nothing written",
     " · откат не вернёт «Project» (Resolve его не пишет)": " · undo will not restore «Project»"
     " (Resolve refuses to write it)",
     "Ошибка: {message}": "Error: {message}",
