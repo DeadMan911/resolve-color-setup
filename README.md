@@ -88,3 +88,8 @@ $PY tools/sync_core.py --check     # дрейф vendor-кода относите
 ```
 
 Публикация — только после ручной приёмки владельца.
+
+## Лицензия / License
+
+**ColorSetup for DaVinci Resolve** — бесплатная beta. Исходники открыты для чтения (не open source).
+Подробности — в файле [LICENSE](LICENSE).
