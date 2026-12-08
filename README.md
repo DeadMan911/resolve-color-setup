@@ -16,7 +16,7 @@
 ## Быстрый старт (CLI)
 
 ```bash
-PY=../gimbal-stability/.venv/bin/python   # или свой .venv с PySide6 для GUI
+PY=.venv/bin/python                        # uv venv, PySide6 6.8 LTS (см. reports/)
 $PY -m colorsetup.cli scan /path/to/shoot        # детект без Resolve
 $PY -m colorsetup.cli preview                    # dry-run по медиапулу
 $PY -m colorsetup.cli apply                      # запись + ledger
