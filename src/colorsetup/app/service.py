@@ -1,0 +1,60 @@
+"""GUI-facing pool operations: scan (dry-run) and write (with ledger).
+
+Thin layer over :mod:`colorsetup.plan` / :mod:`colorsetup.pool_write` so the
+window and the tests share exactly one code path.  No Qt here.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+
+from ..plan import AutocolorRow, build_autocolor_plan
+from ..pool_write import ExecutionReport, PoolSession, execute_plan
+
+__all__ = ["clip_paths", "scan_pool", "write_pool"]
+
+
+def clip_paths(session: PoolSession) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for name, clip in session.clips.items():
+        path = clip.get_property("File Path")
+        out[name] = str(path or "")
+    return out
+
+
+def scan_pool(
+    session: PoolSession,
+    *,
+    only_empty: bool = True,
+    enabled_families: frozenset[str] | None = None,
+) -> list[AutocolorRow]:
+    """Build the dry-run preview rows without touching Resolve."""
+    _plan, rows = build_autocolor_plan(
+        session.clips,
+        clip_paths(session),
+        only_empty=only_empty,
+        enabled_families=enabled_families,
+    )
+    return rows
+
+
+def write_pool(
+    session: PoolSession,
+    *,
+    only_empty: bool = True,
+    enabled_families: frozenset[str] | None = None,
+    apply: bool,
+) -> tuple[ExecutionReport, list[AutocolorRow]]:
+    """Dry-run (``apply=False``) or execute the plan; rows reflect the plan."""
+    plan, rows = build_autocolor_plan(
+        session.clips,
+        clip_paths(session),
+        only_empty=only_empty,
+        enabled_families=enabled_families,
+    )
+    report = execute_plan(session, plan, apply=apply)
+    return report, rows
+
+
+def rows_by_clip(rows: list[AutocolorRow]) -> Mapping[str, AutocolorRow]:
+    return {row.clip: row for row in rows}

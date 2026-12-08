@@ -1,0 +1,76 @@
+"""Persisted GUI settings (QSettings): options, families, dry-run defaults.
+
+Master switch is OFF by default: the tool must never write to the media pool
+unless the operator explicitly enables it.  A family can be enabled only when
+its detector is ``READY`` — ``NEEDS_SAMPLE`` families stay off even if a stale
+setting says otherwise.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from PySide6.QtCore import QSettings
+
+from ..detect.registry import FAMILIES, FamilyStatus
+
+__all__ = ["GuiSettings", "default_families", "make_settings"]
+
+ORGANIZATION = "ColorSetup"
+APPLICATION = "ColorSetup"
+
+
+def default_families() -> dict[str, bool]:
+    return {fid: info.default_enabled for fid, info in FAMILIES.items() if info.status is FamilyStatus.READY}
+
+
+def make_settings() -> QSettings:
+    return QSettings(ORGANIZATION, APPLICATION)
+
+
+@dataclass
+class GuiSettings:
+    apply_enabled: bool = False
+    only_empty: bool = True
+    dry_run: bool = True
+    families: dict[str, bool] = field(default_factory=default_families)
+
+    def __post_init__(self) -> None:
+        normalized: dict[str, bool] = {}
+        for fid, info in FAMILIES.items():
+            requested = bool(self.families.get(fid, info.default_enabled))
+            normalized[fid] = requested and info.status is FamilyStatus.READY
+        self.families = normalized
+
+    # ---- persistence -----------------------------------------------------
+    @classmethod
+    def load(cls, store: QSettings | None = None) -> GuiSettings:
+        store = store or make_settings()
+        families = {
+            fid: bool(store.value(f"families/{fid}", info.default_enabled, type=bool))
+            for fid, info in FAMILIES.items()
+        }
+        return cls(
+            apply_enabled=bool(store.value("options/apply_enabled", False, type=bool)),
+            only_empty=bool(store.value("options/only_empty", True, type=bool)),
+            dry_run=bool(store.value("options/dry_run", True, type=bool)),
+            families=families,
+        )
+
+    def save(self, store: QSettings | None = None) -> None:
+        store = store or make_settings()
+        store.setValue("options/apply_enabled", self.apply_enabled)
+        store.setValue("options/only_empty", self.only_empty)
+        store.setValue("options/dry_run", self.dry_run)
+        for fid, enabled in self.families.items():
+            store.setValue(f"families/{fid}", enabled)
+        store.sync()
+
+    # ---- derived -----------------------------------------------------------
+    def enabled_families(self) -> frozenset[str]:
+        """Families whose detector may run: READY and switched on."""
+        return frozenset(
+            fid
+            for fid, enabled in self.families.items()
+            if enabled and FAMILIES[fid].status is FamilyStatus.READY
+        )

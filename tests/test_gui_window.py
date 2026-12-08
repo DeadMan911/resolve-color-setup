@@ -1,0 +1,229 @@
+"""Offscreen GUI tests: scan → dry-run → apply → undo with a fake pool."""
+
+from __future__ import annotations
+
+import struct
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import pytest
+from PySide6.QtCore import QSettings
+from PySide6.QtWidgets import QApplication, QCheckBox, QPushButton, QTableWidget
+
+from colorsetup.app.settings import GuiSettings
+from colorsetup.app.window import MainWindow
+from colorsetup.cli import LedgerStore
+from colorsetup.pool_write import ICS_PROPERTY, PoolSession
+
+_XML = (
+    b'<?xml version="1.0"?><NonRealTimeMeta><AcquisitionRecord>'
+    b'<Group name="CameraUnitMetadataSet">'
+    b'<Item name="CaptureGammaEquation" value="s-log3-cine"/>'
+    b'<Item name="CaptureColorPrimaries" value="s-gamut3-cine"/>'
+    b"</Group></AcquisitionRecord></NonRealTimeMeta>"
+)
+
+
+def _box(btype: bytes, payload: bytes) -> bytes:
+    return struct.pack(">I", len(payload) + 8) + btype + payload
+
+
+def _sony_mp4(path: Path) -> Path:
+    meta = b"\x00\x00\x00\x00" + _box(b"hdlr", b"\x00" * 20) + _box(b"xml ", _XML)
+    path.write_bytes(_box(b"ftyp", b"mp42") + _box(b"mdat", b"\x00" * 16) + _box(b"meta", meta))
+    return path
+
+
+@dataclass
+class FakeClip:
+    name: str
+    properties: dict[str, str] = field(default_factory=dict)
+    calls: list[str] = field(default_factory=list)
+    color: str = ""
+    metadata: dict[str, str] = field(default_factory=dict)
+    markers: dict[int, dict[str, Any]] = field(default_factory=dict)
+
+    def get_property(self, key: str) -> str:
+        return self.properties.get(key, "")
+
+    def set_property(self, key: str, value: str) -> bool:
+        self.calls.append(f"set:{key}={value}")
+        self.properties[key] = value
+        return True
+
+    def get_color(self) -> str:
+        return self.color
+
+    def set_color(self, color: str) -> bool:
+        self.color = color
+        return True
+
+    def clear_color(self) -> bool:
+        self.color = ""
+        return True
+
+    def get_markers(self) -> dict[int, dict[str, Any]]:
+        return dict(self.markers)
+
+    def add_marker(
+        self, frame: int, color: str, name: str, note: str, duration: int, custom_data: str
+    ) -> bool:
+        self.markers[frame] = {"customData": custom_data}
+        return True
+
+    def delete_marker_by_custom_data(self, custom_data: str) -> bool:
+        return True
+
+    def get_metadata(self, key: str) -> str:
+        return self.metadata.get(key, "")
+
+    def set_metadata(self, key: str, value: str) -> bool:
+        self.metadata[key] = value
+        return True
+
+
+@dataclass
+class FakeProject:
+    settings: dict[str, str] = field(
+        default_factory=lambda: {
+            "colorScienceMode": "davinciYRGBColorManagedv2",
+            "isAutoColorManage": "0",
+            "separateColorSpaceAndGamma": "1",
+        }
+    )
+    log: list[tuple[str, str]] = field(default_factory=list)
+
+    def GetName(self) -> str:
+        return "2026.11.20 (Copy)"
+
+    def GetSettings(self) -> dict[str, str]:
+        return dict(self.settings)
+
+    def GetSetting(self, key: str) -> str:
+        return self.settings.get(key, "")
+
+    def SetSetting(self, key: str, value: str) -> bool:
+        self.log.append((key, value))
+        self.settings[key] = value
+        return True
+
+
+@pytest.fixture(scope="module")
+def qapp() -> QApplication:
+    return QApplication.instance() or QApplication([])
+
+
+def _store(tmp_path: Path) -> QSettings:
+    return QSettings(str(tmp_path / "settings.ini"), QSettings.Format.IniFormat)
+
+
+def _make_window(
+    tmp_path: Path,
+    *,
+    apply_enabled: bool = False,
+    dry_run: bool = True,
+) -> tuple[MainWindow, FakeClip, FakeProject]:
+    clip = FakeClip("a.mp4")
+    clip.properties["File Path"] = str(_sony_mp4(tmp_path / "a.mp4"))
+    project = FakeProject()
+    session = PoolSession(clips={"a.mp4": clip}, project=project)
+    settings = GuiSettings(apply_enabled=apply_enabled, dry_run=dry_run)
+    window = MainWindow(
+        session_factory=lambda: session,
+        ledger=LedgerStore(tmp_path / "ledger"),
+        settings=settings,
+        settings_store=_store(tmp_path),
+        run_async=False,
+    )
+    return window, clip, project
+
+
+def _button(window: MainWindow, name: str) -> QPushButton:
+    button = window.findChild(QPushButton, name)
+    assert button is not None
+    return button
+
+
+def _check(window: MainWindow, name: str) -> QCheckBox:
+    box = window.findChild(QCheckBox, name)
+    assert box is not None
+    return box
+
+
+def _table(window: MainWindow) -> QTableWidget:
+    table = window.findChild(QTableWidget, "previewTable")
+    assert table is not None
+    return table
+
+
+def test_initial_state_is_safe(qapp: QApplication, tmp_path: Path) -> None:
+    window, _clip, _project = _make_window(tmp_path)
+
+    assert not _check(window, "masterEnable").isChecked()
+    assert not _check(window, "onlyEmpty").isEnabled()
+    assert not _check(window, "dryRun").isEnabled()
+    assert not _button(window, "applyButton").isEnabled()
+    assert _button(window, "scanButton").isEnabled()
+    assert not _check(window, "family_bmd").isEnabled()
+    assert _check(window, "family_sony").isEnabled()
+    window.close()
+
+
+def test_scan_preview_and_master_gate(qapp: QApplication, tmp_path: Path) -> None:
+    window, _clip, _project = _make_window(tmp_path)
+
+    _button(window, "scanButton").click()
+    table = _table(window)
+    assert table.rowCount() == 1
+    assert table.item(0, 3).text() == "S-Gamut3.Cine/S-Log3"
+    assert not _button(window, "applyButton").isEnabled()
+
+    master = _check(window, "masterEnable")
+    master.setChecked(True)
+    assert _check(window, "onlyEmpty").isEnabled()
+    assert _check(window, "dryRun").isEnabled()
+    assert _button(window, "applyButton").isEnabled()
+    window.close()
+
+
+def test_dry_run_apply_writes_nothing(qapp: QApplication, tmp_path: Path) -> None:
+    window, clip, project = _make_window(tmp_path, apply_enabled=True, dry_run=True)
+    _button(window, "scanButton").click()
+    _button(window, "applyButton").click()
+
+    assert clip.calls == []
+    assert ICS_PROPERTY not in clip.properties
+    assert project.log == []
+    assert not (tmp_path / "ledger" / "pool_write_ledger.json").exists()
+    window.close()
+
+
+def test_real_apply_writes_with_mode_switch_and_ledger(qapp: QApplication, tmp_path: Path) -> None:
+    window, clip, project = _make_window(tmp_path, apply_enabled=True, dry_run=False)
+    _button(window, "scanButton").click()
+    _button(window, "applyButton").click()
+
+    assert clip.properties[ICS_PROPERTY] == "S-Gamut3.Cine/S-Log3"
+    assert project.log == [
+        ("separateColorSpaceAndGamma", "0"),
+        ("separateColorSpaceAndGamma", "1"),
+    ]
+    ledger = tmp_path / "ledger" / "pool_write_ledger.json"
+    assert ledger.exists()
+    # Rescan after apply: the clip is now reported as already set.
+    assert _table(window).item(0, 3).text() == "уже выставлено"
+    assert not _button(window, "applyButton").isEnabled()
+    assert _button(window, "undoButton").isEnabled()
+    window.close()
+
+
+def test_undo_restores_previous_value(qapp: QApplication, tmp_path: Path) -> None:
+    window, clip, _project = _make_window(tmp_path, apply_enabled=True, dry_run=False)
+    _button(window, "scanButton").click()
+    _button(window, "applyButton").click()
+    _button(window, "undoButton").click()
+
+    assert clip.properties[ICS_PROPERTY] == ""
+    assert _table(window).item(0, 3).text() == "S-Gamut3.Cine/S-Log3"
+    window.close()

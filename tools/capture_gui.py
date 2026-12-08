@@ -1,0 +1,158 @@
+"""Offscreen capture of the real ColorSetup window (v0.1) with a fake pool.
+
+Design/verification artifact: no live Resolve, no writes.  Saves
+``docs/mockups/app_v0_1_<state>.png``.
+"""
+
+from __future__ import annotations
+
+import os
+import struct
+import sys
+import tempfile
+from pathlib import Path
+from typing import Any
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from PySide6.QtCore import QSettings  # noqa: E402
+from PySide6.QtWidgets import QApplication, QCheckBox, QPushButton  # noqa: E402
+
+from colorsetup.app.settings import GuiSettings  # noqa: E402
+from colorsetup.app.theme import apply_theme  # noqa: E402
+from colorsetup.app.window import MainWindow  # noqa: E402
+from colorsetup.cli import LedgerStore  # noqa: E402
+from colorsetup.pool_write import ICS_PROPERTY, PoolSession  # noqa: E402
+
+_XML = (
+    b'<?xml version="1.0"?><NonRealTimeMeta><AcquisitionRecord>'
+    b'<Group name="CameraUnitMetadataSet">'
+    b'<Item name="CaptureGammaEquation" value="s-log3-cine"/>'
+    b'<Item name="CaptureColorPrimaries" value="s-gamut3-cine"/>'
+    b"</Group></AcquisitionRecord></NonRealTimeMeta>"
+)
+
+
+def _box(btype: bytes, payload: bytes) -> bytes:
+    return struct.pack(">I", len(payload) + 8) + btype + payload
+
+
+def _sony_mp4(path: Path) -> Path:
+    meta = b"\x00\x00\x00\x00" + _box(b"hdlr", b"\x00" * 20) + _box(b"xml ", _XML)
+    path.write_bytes(_box(b"ftyp", b"mp42") + _box(b"mdat", b"\x00" * 16) + _box(b"meta", meta))
+    return path
+
+
+class FakeClip:
+    def __init__(self, name: str, path: str = "", current: str = "") -> None:
+        self.name = name
+        self._props = {"File Path": path}
+        if current:
+            self._props[ICS_PROPERTY] = current
+        self.color = ""
+
+    def get_property(self, key: str) -> str:
+        return self._props.get(key, "")
+
+    def set_property(self, key: str, value: str) -> bool:
+        self._props[key] = value
+        return True
+
+    def get_color(self) -> str:
+        return self.color
+
+    def set_color(self, color: str) -> bool:
+        self.color = color
+        return True
+
+    def clear_color(self) -> bool:
+        self.color = ""
+        return True
+
+    def get_markers(self) -> dict[int, dict[str, Any]]:
+        return {}
+
+    def add_marker(self, *args: Any, **kwargs: Any) -> bool:
+        return True
+
+    def delete_marker_by_custom_data(self, custom_data: str) -> bool:
+        return True
+
+    def get_metadata(self, key: str) -> str:
+        return ""
+
+    def set_metadata(self, key: str, value: str) -> bool:
+        return True
+
+
+class FakeProject:
+    def __init__(self) -> None:
+        self._settings = {
+            "colorScienceMode": "davinciYRGBColorManagedv2",
+            "isAutoColorManage": "0",
+            "separateColorSpaceAndGamma": "1",
+        }
+
+    def GetName(self) -> str:
+        return "2026.11.20 (Copy)"
+
+    def GetSettings(self) -> dict[str, str]:
+        return dict(self._settings)
+
+    def GetSetting(self, key: str) -> str:
+        return self._settings.get(key, "")
+
+    def SetSetting(self, key: str, value: str) -> bool:
+        self._settings[key] = value
+        return True
+
+
+def main() -> int:
+    workdir = Path(tempfile.mkdtemp(prefix="colorsetup-capture-"))
+    clips = {
+        "A007C003_260101_R1EC.mp4": FakeClip(
+            "A007C003_260101_R1EC.mp4", str(_sony_mp4(workdir / "empty.mp4"))
+        ),
+        "A007C004_260101_R1EC.mp4": FakeClip(
+            "A007C004_260101_R1EC.mp4",
+            str(_sony_mp4(workdir / "filled.mp4")),
+            current="S-Gamut3.Cine/S-Log3",
+        ),
+        "C0001.MXF": FakeClip("C0001.MXF", str(workdir / "unknown.mxf")),
+    }
+    session = PoolSession(clips=clips, project=FakeProject())
+
+    app = QApplication(sys.argv)
+    apply_theme(app)
+    window = MainWindow(
+        session_factory=lambda: session,
+        ledger=LedgerStore(workdir / "ledger"),
+        settings=GuiSettings(),
+        settings_store=QSettings(str(workdir / "settings.ini"), QSettings.Format.IniFormat),
+        run_async=False,
+    )
+    window.resize(1100, 680)
+    window.show()
+    for _ in range(3):
+        app.processEvents()
+    out = ROOT / "docs" / "mockups" / "app_v0_1_idle.png"
+    window.grab().save(str(out))
+    print(f"saved {out.relative_to(ROOT)}")
+
+    master = window.findChild(QCheckBox, "masterEnable")
+    master.setChecked(True)
+    window.findChild(QPushButton, "scanButton").click()
+    for _ in range(3):
+        app.processEvents()
+    out = ROOT / "docs" / "mockups" / "app_v0_1_scanned.png"
+    window.grab().save(str(out))
+    print(f"saved {out.relative_to(ROOT)}")
+    window.close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
