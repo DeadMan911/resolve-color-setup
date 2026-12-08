@@ -126,6 +126,7 @@ _en: dict[str, str] = {
     # domain skip reasons / errors surfaced in the table and status bar
     "DJI D-Cinelike: ICS не подтверждён живой проверкой": "DJI D-Cinelike: ICS not verified on a live sample",
     "HLG/BT.2020: ICS для HLG не подтверждён живой проверкой": "HLG/BT.2020: HLG ICS not verified on a live sample",
+    "HLG/BT.2020: Resolve на импорте сам ставит пару Rec.2020 (Scene) + Rec.2100 HLG; запись ICS сбросит гамму в Rec.709 — выставьте пару вручную при необходимости": "HLG/BT.2020: Resolve imports the pair Rec.2020 (Scene) + Rec.2100 HLG itself; writing ICS resets gamma to Rec.709 — set the pair manually if needed",
     "HDR PQ из colr/CICP: строка ICS не подтверждена живой проверкой — не пишем": "HDR PQ from colr/CICP: ICS string not verified on a live sample — not written",
     "клип не найден в медиапуле": "clip not found in media pool",
     "журнал записей пуст": "ledger is empty",

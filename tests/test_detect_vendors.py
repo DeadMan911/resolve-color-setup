@@ -194,7 +194,7 @@ def test_colr_bt2020_hlg_skips_with_explicit_reason(tmp_path: Path) -> None:
     det = ColrDetector().detect(path)
     assert (det.gamma, det.primaries) == ("hlg", "bt2020")
     res = map_detection(det)
-    assert res.target is None and "не подтверждён" in (res.skip_reason or "")
+    assert res.target is None and "HLG" in (res.skip_reason or "")
 
 
 def test_colr_pq_skips_unverified(tmp_path: Path) -> None:

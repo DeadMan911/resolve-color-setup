@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>ColorSetup for Resolve {version} — установка / installation</title>
+<style>
+  :root {{ color-scheme: dark; }}
+  body {{ margin: 0; background: #101216; color: #fafafa;
+         font: 15px/1.6 -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; }}
+  .wrap {{ max-width: 760px; margin: 0 auto; padding: 40px 28px; }}
+  h1 {{ font-size: 24px; margin: 0 0 4px; }}
+  .version {{ color: #a0a4b2; font-size: 13px; margin-bottom: 20px; }}
+  .langnav {{ margin-bottom: 8px; font-size: 14px; }}
+  .langnav a {{ margin-right: 14px; }}
+  h2 {{ font-size: 16px; color: #7eaaeb; margin: 30px 0 10px; text-transform: uppercase;
+       letter-spacing: 0.5px; }}
+  ol {{ padding-left: 22px; }}
+  li {{ margin: 10px 0; }}
+  .card {{ background: #2f333d; border: 1px solid #3a3f49; border-radius: 12px;
+          padding: 16px 18px; margin: 12px 0; }}
+  .warn {{ background: #3a2f1c; border-color: #f5c451; }}
+  kbd {{ background: #22262b; border: 1px solid #3a3f49; border-radius: 6px;
+        padding: 1px 7px; font-family: ui-monospace, Menlo, monospace; font-size: 13px; }}
+  a {{ color: #7eaaeb; text-decoration: none; }}
+  a:hover {{ text-decoration: underline; }}
+  .footer {{ margin-top: 36px; color: #a0a4b2; font-size: 12px; }}
+  .drop {{ color: #f5c451; }}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>ColorSetup for Resolve</h1>
+  <div class="version">v{version} · macOS 15+ · Apple Silicon</div>
+  <div class="langnav"><a href="#ru">Русский</a> <a href="#en">English</a></div>
+
+  <!-- ============================== RU ============================== -->
+  <h2 id="ru">Требования</h2>
+  <div class="card">
+    macOS 15+ · Apple Silicon · <b>DaVinci Resolve 19.1+ Studio</b> (внешний scripting
+    доступен только в Studio) · цветовая наука <b>RCM v2</b>, автоуправление цветом выключено.
+  </div>
+
+  <h2>Установка</h2>
+  <ol>
+    <li>Скопируйте <b>ColorSetup.app</b> из этого образа в папку
+        <b>«Программы»</b> (Applications) <span class="drop">← перетащите</span></li>
+    <li>Первый запуск: <b>правый клик</b> по приложению → <b>«Открыть»</b> → «Открыть».
+        Подпись ad-hoc, поэтому обычный двойной клик Gatekeeper блокирует.</li>
+    <li>Запустите DaVinci Resolve, откройте рабочий проект (RCM v2).</li>
+    <li>В ColorSetup нажмите <b>«Сканировать»</b> — таблица покажет видеофайлы пула,
+        определённый профиль и план. Сканирование ничего не изменяет.</li>
+    <li>Чтобы записать: включите <b>«Применять ICS / IG»</b>, снимите галочку
+        <b>«Без записи»</b> → <b>«Применить»</b>. Отмена — <b>«Откатить»</b> (по журналу).</li>
+  </ol>
+
+  <h2>Как это работает</h2>
+  <div class="card">
+    Профиль (гамма/гамут) читается из <b>метаданных видеофайла</b>: Sony NRT XML,
+    Panasonic P2 XML, DJI keys/djmd, Blackmagic RAW слейт, стандартные теги colr/CICP.
+    Запись идёт в метаданные <b>пула Resolve</b> — сами видеофайлы никогда не изменяются.
+    Клик по строке — карточка метаданных файла (WB, объектив, битность, битрейт…).
+  </div>
+
+  <h2>Если что-то не так</h2>
+  <div class="card warn">
+    • «Resolve не подключён» — запустите Resolve и повторите сканирование.<br>
+    • «Free edition» — внешний scripting требует Studio.<br>
+    • «режим не RCM v2» — включите управляемый цвет (RCM v2) и выключите автоуправление.<br>
+    • «подпись приложения нарушена» — сборка модифицирована, запись заблокирована:
+      скачайте заново.<br>
+    • Профиль «не найден» у перепакованных файлов — камерные теги вырезаны при
+      пересборке; используйте оригинал с карты памяти.
+  </div>
+
+  <!-- ============================== EN ============================== -->
+  <h2 id="en">Requirements</h2>
+  <div class="card">
+    macOS 15+ · Apple Silicon · <b>DaVinci Resolve 19.1+ Studio</b> (external scripting
+    is Studio-only) · colour science <b>RCM v2</b>, automatic colour management off.
+  </div>
+
+  <h2>Installation</h2>
+  <ol>
+    <li>Copy <b>ColorSetup.app</b> from this image to <b>Applications</b>
+        <span class="drop">← drag it</span></li>
+    <li>First launch: <b>right-click</b> the app → <b>Open</b> → Open. The build is
+        ad-hoc signed, so a plain double-click gets blocked by Gatekeeper.</li>
+    <li>Launch DaVinci Resolve and open your project (RCM v2).</li>
+    <li>Press <b>Scan</b> in ColorSetup — the table lists the pool's video files with
+        the detected profile and the plan. Scanning changes nothing.</li>
+    <li>To write: enable <b>Apply ICS / IG</b>, untick <b>Report only (no writes)</b>
+        → <b>Apply</b>. Undo — <b>Undo</b> (ledger-based).</li>
+  </ol>
+
+  <h2>How it works</h2>
+  <div class="card">
+    The capture profile (gamma/gamut) is read from the <b>video file's own metadata</b>:
+    Sony NRT XML, Panasonic P2 XML, DJI keys/djmd, Blackmagic RAW slate, standard
+    colr/CICP tags. Writes go to the <b>Resolve pool metadata</b> — media files are
+    never modified. Click a row for the file's metadata card (WB, lens, bit depth,
+    bitrate…).
+  </div>
+
+  <h2>Troubleshooting</h2>
+  <div class="card warn">
+    • “Resolve not connected” — launch Resolve and scan again.<br>
+    • “Free edition” — external scripting requires Studio.<br>
+    • “not in RCM v2 mode” — enable managed colour (RCM v2) and turn off automatic
+      colour management.<br>
+    • “app signature is broken” — the build was modified and writes are blocked:
+      download again.<br>
+    • “profile not found” on remuxed files — camera tags were stripped during
+      re-packaging; use the original camera card file.
+  </div>
+
+  <h2>Links</h2>
+  <div class="card">
+    Repository: <a href="https://github.com/DeadMan911/resolve-color-setup">github.com/DeadMan911/resolve-color-setup</a><br>
+    Releases: <a href="https://github.com/DeadMan911/resolve-color-setup/releases">download page</a><br>
+    Another project by the author: <a href="https://steadytakes.com">SteadyTakes — timeline stabilisation</a>
+  </div>
+
+  <div class="footer">© 2026 deadman911 · ColorSetup for Resolve v{version} · ad-hoc signed build</div>
+</div>
+</body>
+</html>

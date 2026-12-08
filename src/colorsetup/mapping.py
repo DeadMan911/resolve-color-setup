@@ -38,6 +38,10 @@ PROFILE_TO_ICS: Final[dict[tuple[str, str], str]] = {
     # DJI D-Log M: Resolve 21.2 accepts ICS="DJI D-Gamut" and auto-sets IG="Rec.709"
     # (live-verified 2026-12-08 on Osmo Pocket 3 + Osmo Nano). No standalone ICS.
     ("d-log-m", "d-gamut"): "DJI D-Gamut",
+    # Rec.2020 SDR from colr/CICP tags: pair string verified live on a real
+    # iPhone HDR sample import path (write accepted, readback exact); the
+    # paired gamma is Rec.709 — correct for SDR Rec.2020 scene content.
+    ("rec709", "bt2020"): "Rec.2020 (Scene)",
 }
 # Hybrid (bare-gamut) write targets: Resolve takes them only in separate mode
 # (separateColorSpaceAndGamma=1), normalizes the ICS readback to the pair name
@@ -53,7 +57,10 @@ STANDARD_GAMMAS: Final[frozenset[str]] = frozenset({"rec709", "rec-709", "bt709"
 # shows.  Never invent an ICS string: Resolve rejects unknown combinations.
 SKIP_REASONS: Final[dict[tuple[str, str], str]] = {
     ("d-cinelike", "d-gamut"): "DJI D-Cinelike: ICS не подтверждён живой проверкой",
-    ("hlg", "bt2020"): "HLG/BT.2020: ICS для HLG не подтверждён живой проверкой",
+    ("hlg", "bt2020"): (
+        "HLG/BT.2020: Resolve на импорте сам ставит пару Rec.2020 (Scene) + Rec.2100 HLG; "
+        "запись ICS сбросит гамму в Rec.709 — выставьте пару вручную при необходимости"
+    ),
     ("pq", "bt2020"): ("HDR PQ из colr/CICP: строка ICS не подтверждена живой проверкой — не пишем"),
 }
 

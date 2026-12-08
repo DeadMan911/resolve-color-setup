@@ -67,4 +67,4 @@ def test_unconfirmed_dji_profiles_skip_with_reason() -> None:
         det = map_detection(
             Detection("DJI", gamma, "d-gamut" if gamma == "d-cinelike" else "bt2020", "dji-djmd")
         )
-        assert det.target is None and "не подтверждён" in (det.skip_reason or "")
+        assert det.target is None and (det.skip_reason or "")
