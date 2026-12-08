@@ -11,6 +11,7 @@ FX3 S-Log3, RCM v2 (`davinciYRGBColorManagedv2`), `separateColorSpaceAndGamma=1`
 |---|---|---|
 | `GetClipProperty()` | читает | ключи `Input Color Space`, `Input Gamma`, `Input LUT`, `Clip Color`, `File Path` |
 | `SetClipProperty('Input Color Space', v)` | **условно** | False при `separateColorSpaceAndGamma=1`; True при временном режиме 0 |
+| `SetClipProperty('Input Gamma', v)` | **False** | при `separateColorSpaceAndGamma=1` — проверено живьём; режимозависимость записи ICS/IG BMD не документирует (README/`pyi` молчат — задокументированный пробел) |
 | `SetClipColor` / `ClearClipColor` | True | цвет клипа пула |
 | `AddMarker(frame, color, name, note, duration, customData)` | True | маркеры пула; customData — ключ идемпотентности |
 | `DeleteMarkerByCustomData` | True | откат своих маркеров |
@@ -22,7 +23,14 @@ FX3 S-Log3, RCM v2 (`davinciYRGBColorManagedv2`), `separateColorSpaceAndGamma=1`
 - `S-Gamut3/S-Log3` (s-log3 + s-gamut)
 - `S-Gamut/S-Log2` (s-log2 + s-gamut)
 При записи комбинированного `Input Color Space` в separate-режиме обратно
-читаются и ICS, и IG корректно — отдельная запись `Input Gamma` не нужна.
+читаются и ICS, и IG корректно — отдельная запись `Input Gamma` не нужна
+(и не работает). После комбинированной записи Resolve сам разбирает строку
+и заполняет оба поля (`Input Gamma` = `S-Log3` и т.п.). Ключ `Input Color
+Space` меняет семантику по режимам: в режиме 0 принимает комбинированное
+значение, в режиме 1 запись блокируется, чтение возвращает комбинированную
+строку. Проверено комитетом 2026-12-08: подтверждённого пути раздельной
+записи не существует; `SetMetadata`→ICS/IG и запись `'Input Gamma'` в
+режиме 0 — непроверенные гипотезы, время на них не тратить.
 
 ## Протокол mode-switch (единственный рабочий путь записи ICS)
 
@@ -42,6 +50,27 @@ FX3 S-Log3, RCM v2 (`davinciYRGBColorManagedv2`), `separateColorSpaceAndGamma=1`
 
 Безопасность переключения доказана: снапшот ICS/IG всех 132 клипов до и после
 цикла 1→0→1 идентичен; записанное значение переживает возврат режима.
+
+## Комитет 2026-12-08: раздельная запись и аудит EXIF-metadata.lua
+
+Экспертиза по запросу владельца (glm-5.3 + qwen3.7-plus, read-only; полный
+протокол — `reports/COMMITTEE-ICS-IG-MODE-SWITCH-2026-12-08.md`):
+
+1. **Подтверждённого пути раздельной записи ICS/IG нет**: прямые записи
+   `Input Color Space` / `Input Gamma` / `Color Space Notes` при
+   `separateColorSpaceAndGamma=1` молча возвращают False (доказано живьём).
+   Mode-switch — единственный подтверждённый путь записи.
+2. «`SetClipProperty("Input Color Space", …) — read-only`» из
+   RESOLVE-BUGS-ROOTCAUSE-2026-12-08 (gimbal-stability) — факт узкого
+   контекста (копии OTIO-импорта), НЕ универсальное свойство.
+3. Аудит установленного `EXIF-metadata.lua` (Fusion/Scripts/Comp):
+   установлена **рабочая** версия с тем же mode-switch-блоком; известные
+   отличия от протокола: нет guard, per-clip переключение вместо батча,
+   тихий restore, нет снапшота/ledger/dry-run ICS; запись спрятана за
+   двумя чекбоксами, выключенными по умолчанию (`CheckColorSpaceNotes`,
+   `CheckPopulateClipColorSpace`) — вероятная причина «то работало, то нет».
+4. По итогам вердикта revert-ветка ICS в `pool_write.py` усилена (громкие
+   ошибки + `guard_error` при невосстановленном режиме) — ARCHITECTURE §6.1.
 
 ## Детект профиля из файла (без exiftool)
 
