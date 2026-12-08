@@ -7,7 +7,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-import pytest
 from PySide6.QtCore import QSettings
 from PySide6.QtWidgets import (  # noqa: F401
     QApplication,
@@ -114,11 +113,6 @@ class FakeProject:
         self.log.append((key, value))
         self.settings[key] = value
         return True
-
-
-@pytest.fixture(scope="module")
-def qapp() -> QApplication:
-    return QApplication.instance() or QApplication([])
 
 
 def _store(tmp_path: Path) -> QSettings:

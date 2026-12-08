@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from PySide6.QtCore import QSettings  # noqa: E402
 from PySide6.QtWidgets import QApplication, QCheckBox, QPushButton  # noqa: E402
 
+from colorsetup.app.inspector import PANEL_GAP  # noqa: E402
 from colorsetup.app.settings import GuiSettings  # noqa: E402
 from colorsetup.app.theme import apply_theme  # noqa: E402
 from colorsetup.app.window import MainWindow  # noqa: E402
@@ -178,17 +179,28 @@ class FakeProject:
         return True
 
 
-def _compose(window_img: Any, popup_img: Any, out: Path) -> None:
+def _compose(window: Any, popup: Any, out: Path) -> None:
+    """Window + inspector composite from the *actual* grabs.
+
+    Vertical offset is the real row anchoring (the panel is positioned
+    automatically on ``selectRow``): popup top vs window frame top,
+    already clamped into the window's range by ``compute_position``.
+    The offscreen screen (800px) is narrower than the window, so the real
+    horizontal placement degenerates to the screen edge; present the
+    panel flush right with the production ``PANEL_GAP`` instead.
+    """
+    from PySide6.QtCore import QPoint
     from PySide6.QtGui import QColor, QPainter, QPixmap
 
-    gap = 16
-    width = window_img.width() + gap + popup_img.width()
-    height = max(window_img.height(), popup_img.height() + 24)
-    canvas = QPixmap(width, height)
+    window_img, popup_img = window.grab(), popup.grab()
+    y = popup.frameGeometry().top() - window.frameGeometry().top()
+    top_pad = max(0, -y)  # the clamp lets the panel peek 8px above the frame
+    x = window_img.width() + PANEL_GAP
+    canvas = QPixmap(x + popup_img.width(), top_pad + max(window_img.height(), y + popup_img.height()))
     canvas.fill(QColor("#101216"))
     painter = QPainter(canvas)
-    painter.drawPixmap(0, 0, window_img)
-    painter.drawPixmap(window_img.width() + gap, 24, popup_img)
+    painter.drawPixmap(QPoint(0, top_pad), window_img)
+    painter.drawPixmap(QPoint(x, top_pad + y), popup_img)
     painter.end()
     canvas.save(str(out))
     print(f"saved {out.relative_to(ROOT)}")
@@ -258,7 +270,7 @@ def main() -> int:
         inspector = window._inspector
         assert inspector is not None
         out = ROOT / "docs" / "mockups" / f"app_v0_1_inspector{suffix}.png"
-        _compose(window.grab(), inspector.grab(), out)
+        _compose(window, inspector, out)
         window.close()
     return 0
 

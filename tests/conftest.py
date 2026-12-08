@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from PySide6.QtWidgets import QApplication
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
@@ -35,3 +36,9 @@ def make_sony_mp4(tmp_path: Path):
         return path
 
     return _make
+
+
+@pytest.fixture(scope="module")
+def qapp() -> QApplication:
+    """Shared offscreen QApplication for all GUI tests (was in test_gui_window)."""
+    return QApplication.instance() or QApplication([])

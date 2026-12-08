@@ -386,7 +386,6 @@ class MainWindow(QWidget):
         item = self._table.item(row_index, 0)
         rect = self._table.visualItemRect(item) if item is not None else self._table.visualRect(QModelIndex())
         row_global_y = self._table.viewport().mapToGlobal(rect.topLeft()).y()
-        row_global_y = self._table.viewport().mapToGlobal(rect.topLeft()).y()
         self._inspector.position_near(self, row_global_y)
         self._inspector.show()
         self._inspector.raise_()

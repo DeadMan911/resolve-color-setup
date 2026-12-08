@@ -11,7 +11,7 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (
     QDialog,
@@ -27,7 +27,52 @@ from ..plan import AutocolorRow
 from .i18n import t
 from .theme import SURFACE, TEXT, TEXT_FAINT
 
-__all__ = ["MetadataInspector"]
+__all__ = ["MetadataInspector", "PANEL_GAP", "Y_SLACK", "compute_position"]
+
+#: Horizontal gap between the anchor window frame and the panel (px).
+PANEL_GAP = 12
+#: How far the panel may reach beyond the window's vertical range (px).
+Y_SLACK = 8
+
+
+def compute_position(
+    window_frame_global: QRect,
+    panel_size: QSize,
+    anchor_y: int | None,
+    screen: QRect,
+) -> QPoint:
+    """Pure placement geometry for the inspector panel.
+
+    X — flush right of the window frame with a ``PANEL_GAP`` gap; flip to
+    the left (same gap) when the panel would overflow ``screen`` (the
+    screen the window lives on); a final clamp keeps the panel on that
+    screen when neither side fits (tiny screens).
+    Y — the panel's centre follows ``anchor_y`` (global Y of the selected
+    row), clamped to the window's own vertical range ± ``Y_SLACK`` — never
+    to the screen — so the panel always hugs the window; a window shorter
+    than the panel gets the panel centred on itself instead.
+
+    ``window_frame_global`` must already be in global coordinates
+    (``frameGeometry()`` of a top-level window); no ``mapToGlobal`` —
+    that double-offset is what used to throw the panel far away.
+    """
+    width, height = panel_size.width(), panel_size.height()
+    x = window_frame_global.right() + 1 + PANEL_GAP
+    if x + width > screen.right() + 1:
+        x = window_frame_global.left() - PANEL_GAP - width
+    x = max(screen.left(), min(x, screen.right() + 1 - width))
+
+    if anchor_y is None:
+        anchor_y = window_frame_global.center().y()
+    y = anchor_y - height // 2
+    top_limit = window_frame_global.top() - Y_SLACK
+    bottom_limit = window_frame_global.bottom() + Y_SLACK - height + 1
+    if top_limit <= bottom_limit:
+        y = min(max(y, top_limit), bottom_limit)
+    else:  # window shorter than the panel: centre the panel on the window
+        y = window_frame_global.center().y() - height // 2
+    return QPoint(x, y)
+
 
 _GAMMA_NAMES: dict[str, str] = {
     "s-log3-cine": "S-Log3.Cine",
@@ -193,21 +238,18 @@ class MetadataInspector(QDialog):
         QGuiApplication.clipboard().setText(self._plain_text)
 
     def position_near(self, anchor: QWidget, anchor_y: int | None = None) -> None:
-        """Place the panel hugging the main window frame, aligned with the
-        selected row (``anchor_y`` = global Y of the row); draggable anywhere.
-        Falls back to the left side when the right edge is off-screen."""
-        geo = anchor.frameGeometry()
-        right = anchor.mapToGlobal(geo.topRight())
-        screen = QGuiApplication.screenAt(right) or QGuiApplication.primaryScreen()
-        available = screen.availableGeometry() if screen else None
-        width, height = self.frameGeometry().width(), self.frameGeometry().height()
-        x = right.x() + 12
-        if available is not None and x + width > available.right():
-            x = max(available.left(), right.x() - width - 24)
-        y = anchor_y if anchor_y is not None else right.y() + 12
-        if available is not None:
-            y = min(max(y, available.top() + 8), max(available.top() + 8, available.bottom() - height - 8))
-        self.move(x, y)
+        """Place the panel flush against the anchor window's frame (pure
+        geometry in :func:`compute_position`); draggable anywhere after.
+
+        The screen is picked by the window *centre* — never by an edge —
+        so multi-display setups cannot mix coordinate spaces, and the
+        vertical clamp uses the window's own range, not the screen's.
+        Position is set once per selection; user drags are not undone.
+        """
+        frame = anchor.window().frameGeometry()  # already global for a window
+        screen_obj = QGuiApplication.screenAt(frame.center()) or QGuiApplication.primaryScreen()
+        screen = screen_obj.availableGeometry() if screen_obj is not None else frame
+        self.move(compute_position(frame, self.frameGeometry().size(), anchor_y, screen))
 
 
 def _avg_bitrate(prop, path: str) -> str | None:  # noqa: ANN001 - getter

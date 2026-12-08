@@ -20,6 +20,7 @@ def _icon_path() -> Path | None:
     candidate = Path(__file__).resolve().parents[2] / "resources" / "AppIcon.icns"
     return candidate if candidate.exists() else None
 
+
 __all__ = ["main"]
 
 
