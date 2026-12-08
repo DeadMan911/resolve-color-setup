@@ -22,14 +22,15 @@ _en: dict[str, str] = {
     "Медиапул": "Media Pool",
     "Resolve не подключён": "Resolve not connected",
     "Resolve подключён": "Resolve connected",
-    "ПАРАМЕТРЫ": "OPTIONS",
-    "ИСТОЧНИКИ ПРОФИЛЯ": "PROFILE SOURCES",
+    "ОПЦИИ": "OPTIONS",
     "Применять ICS / IG": "Apply ICS / IG",
     "Заполнять только пустые": "Fill only empty fields",
     "Выкл.: неверные исправляются по метаданным (Rec.709 → ICS камеры).": "Off: wrong values are corrected from metadata (Rec.709 → camera ICS)",
     "Без записи (только отчёт)": "Report only (no writes)",
-    "ПРОИЗВОДИТЕЛИ КАМЕР": "CAMERA VENDORS",
-    "Доступен после подтверждения на реальном файле.": "Enabled after verification on a real file",
+    "ПАРАМЕТРЫ": "OPTIONS",
+    "СЕМЕЙСТВА КАМЕР": "CAMERA FAMILIES",
+    "ИСТОЧНИКИ ПРОФИЛЯ": "PROFILE SOURCES",
+    "Производитель доступен, когда распознавание подтверждено на реальном файле.": "A vendor can be enabled only after its detection is proven on a real sample file.",
     "ВИДЕОФАЙЛЫ": "VIDEO FILES",
     "Нажмите «Сканировать»\nфайл · ICS · профиль · действие / причина": "Press Scan\nfile · ICS · profile · action / reason",
     "Сканировать": "Scan",
@@ -40,9 +41,16 @@ _en: dict[str, str] = {
     "Отчёт…": "Report…",
     "Откат по журналу…": "Undoing from ledger…",
     "Журнал пуст — откатывать нечего": "Ledger empty — nothing to undo",
-    "Готово · запись отключена · «Сканировать» — только отчёт": "Ready · writes off · Scan = report only",
+    "О программе": "About",
+    "О программе ColorSetup": "About ColorSetup",
+    "Скачать релиз": "Download release",
+    "Другой проект автора": "Another project by the author",
+    "Закрыть": "Close",
+    "Назначение клипам медиапула Input Color Space / Input Gamma по метаданным видеофайла: Sony, Panasonic, DJI, Blackmagic RAW. Запись — только через журнал с откатом; медиафайлы не изменяются.": "Assigns Input Color Space / Input Gamma to media pool clips from video file metadata: Sony, Panasonic, DJI, Blackmagic RAW. Writes go through a ledger with undo; media files are never modified.",
+    "Проверено: macOS 15+ · Apple Silicon · Resolve 19.1+ Studio (RCM v2) · PySide6 6.12": "Verified on: macOS 15+ · Apple Silicon · Resolve 19.1+ Studio (RCM v2) · PySide6 6.12",
     # table
     "Файл": "File",
+    "ICS": "ICS",
     "Профиль": "Profile",
     "Действие / причина": "Action / reason",
     "(пусто)": "(empty)",
@@ -51,15 +59,17 @@ _en: dict[str, str] = {
     "уже верно": "already correct",
     "файл не найден на диске": "file not found on disk",
     "стандартный профиль (Rec.709) — не трогаем": "standard profile (Rec.709) — left alone",
+    "профиль не найден в файле": "profile not found in file",
     # status fragments
+    "файлов": "files",
     "к записи": "to write",
     "без изменений": "unchanged",
     "отчёт: без записи": "report: nothing written",
-    " · откат не вернёт «Project» (Resolve его не пишет)": " · undo will not restore «Project»"
-    " (Resolve refuses to write it)",
+    " · откат не вернёт «Project» (Resolve его не пишет)": " · undo will not restore «Project» (Resolve refuses to write it)",
     "Ошибка: {message}": "Error: {message}",
     "GUARD: {report.guard_error}": "GUARD: {report.guard_error}",
     "режим не RCM v2": "not in RCM v2 mode",
+    "Язык интерфейса": "Interface language",
     # family hints (registry)
     "готов · NRT XML": "ready · NRT XML",
     "готов · P2 XML (V-Log)": "ready · P2 XML (V-Log)",
@@ -69,35 +79,10 @@ _en: dict[str, str] = {
     "Теги контейнера": "Container tags",
     "готов": "ready",
     "нужен образец (T{info.tier})": "needs a sample (T{info.tier})",
-    "О программе": "About",
-    "О программе ColorSetup": "About ColorSetup",
-    "Скачать релиз": "Download release",
-    "Другой проект автора": "Another project by the author",
-    "Закрыть": "Close",
-    "Назначение клипам медиапула Input Color Space / Input Gamma "
-    "по метаданным видеофайла: Sony, Panasonic, DJI, Blackmagic RAW. "
-    "Запись — только через журнал с откатом; медиафайлы не изменяются.": "Assigns Input Color Space / Input Gamma to media pool clips from video"
-    " file metadata: Sony, Panasonic, DJI, Blackmagic RAW. Writes go through"
-    " a ledger with undo; media files are never modified.",
-    "Проверено: macOS 15+ · Apple Silicon · Resolve 19.1+ Studio (RCM v2) · PySide6 6.12": "Verified on: macOS 15+ · Apple Silicon · Resolve 19.1+ Studio (RCM v2) · PySide6 6.12",
-    "ВНИМАНИЕ: подпись приложения нарушена — запись заблокирована. Переустановите .app.": "WARNING: app signature is broken — writes are blocked. Reinstall the .app.",
+    # about dialog
     # inspector panel
     "Метаданные файла": "File metadata",
     "СЪЁМКА": "CAPTURE",
-    "Битность": "Bit depth",
-    "Субдискретизация": "Chroma sampling",
-    "Битрейт (сред.)": "Avg bitrate",
-    "Контейнер": "Container",
-    "Мбит/с": "Mbps",
-    "10 бит": "10-bit",
-    "8 бит": "8-bit",
-    "12 бит": "12-bit",
-    "моно": "mono",
-    "Сжатие": "Compression",
-    "Объектив": "Lens",
-    "Апертура": "Aperture",
-    "Дата съёмки": "Recorded",
-    "ФАЙЛ": "FILE",
     "ФОРМАТ": "FORMAT",
     "КАМЕРА": "CAMERA",
     "ЦВЕТ": "COLOUR",
@@ -108,6 +93,10 @@ _en: dict[str, str] = {
     "Разрешение": "Resolution",
     "Длительность": "Duration",
     "Кадров": "Frames",
+    "Битность": "Bit depth",
+    "Субдискретизация": "Chroma sampling",
+    "Контейнер": "Container",
+    "Битрейт (сред.)": "Avg bitrate",
     "Производитель": "Manufacturer",
     "Модель": "Model",
     "Прошивка": "Firmware",
@@ -120,16 +109,31 @@ _en: dict[str, str] = {
     "(не задан)": "(not set)",
     "производитель не определён": "vendor not detected",
     "Копировать всё": "Copy all",
+    "Объектив": "Lens",
+    "Апертура": "Aperture",
+    "Дата съёмки": "Recorded",
+    "Сжатие": "Compression",
+    # capture values
+    "10 бит": "10-bit",
+    "8 бит": "8-bit",
+    "12 бит": "12-bit",
+    "моно": "mono",
+    # idle / integrity statuses
+    "Готово · запись отключена · «Сканировать» — только отчёт": "Ready · writes off · Scan = report only",
+    "Готово · запись включена · «Применить» — отчёт без записи": "Ready · writes on · Apply = report without writes",
+    "Готово · запись включена · «Применить» пишет ICS/IG (с журналом)": "Ready · writes on · Apply writes ICS/IG (with ledger)",
+    "ВНИМАНИЕ: подпись приложения нарушена — запись заблокирована.": "WARNING: app signature is broken — writes are blocked.",
     # domain skip reasons / errors surfaced in the table and status bar
     "DJI D-Cinelike: ICS не подтверждён живой проверкой": "DJI D-Cinelike: ICS not verified on a live sample",
     "HLG/BT.2020: ICS для HLG не подтверждён живой проверкой": "HLG/BT.2020: HLG ICS not verified on a live sample",
+    "HDR PQ из colr/CICP: строка ICS не подтверждена живой проверкой — не пишем": "HDR PQ from colr/CICP: ICS string not verified on a live sample — not written",
     "клип не найден в медиапуле": "clip not found in media pool",
     "журнал записей пуст": "ledger is empty",
     "не удалось переключить separateColorSpaceAndGamma": "failed to switch separateColorSpaceAndGamma",
     "не удалось включить separateColorSpaceAndGamma": "failed to enable separateColorSpaceAndGamma",
     "ВНИМАНИЕ: separateColorSpaceAndGamma остался в режиме 0 — верните вручную в Project Settings.": "WARNING: separateColorSpaceAndGamma left at 0 — restore it manually in Project Settings.",
-    "поиск профиля выключен (нет активных семейств)": "profile search disabled (no active families)",
 }
+
 
 # Domain strings composed at runtime: translate the fixed head, keep the
 # dynamic tail (vendor names, op names, counts).
@@ -183,6 +187,14 @@ _RULES: tuple[tuple[re.Pattern[str], Any], ...] = (
     (
         re.compile(r"^(.+): откат ICS в пустое значение не подтверждён API$"),
         lambda m: f"{m.group(1)}: undo to an empty value is not confirmed by the API",
+    ),
+    (
+        re.compile(r"^неизвестная пара gamma=(.+), primaries=(.+)$"),
+        lambda m: f"unknown pair gamma={m.group(1)}, primaries={m.group(2)}",
+    ),
+    (
+        re.compile(r"^неполный профиль: (.+)$"),
+        lambda m: f"incomplete profile: {m.group(1)}",
     ),
 )
 

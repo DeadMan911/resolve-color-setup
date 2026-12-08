@@ -146,9 +146,7 @@ class MainWindow(QWidget):
         if self._integrity_ok:
             self._set_status(self._idle_status())
         else:
-            self._set_status(
-                t("ВНИМАНИЕ: подпись приложения нарушена — запись заблокирована. Переустановите .app.")
-            )
+            self._set_status(t("ВНИМАНИЕ: подпись приложения нарушена — запись заблокирована."))
 
     # ---- construction ----------------------------------------------------
     def _build_ui(self) -> None:
@@ -374,8 +372,8 @@ class MainWindow(QWidget):
         if row_index < 0 or row_index >= len(self._rows):
             return
         row = self._rows[row_index]
-        if self._inspector is None or not self._inspector.isVisible():
-            self._inspector = MetadataInspector(self)
+        if self._inspector is None:
+            self._inspector = MetadataInspector(self)  # one reusable panel
         session = self._session
         clip = session.clips.get(row.clip) if session else None
         path = ""
@@ -559,6 +557,9 @@ class MainWindow(QWidget):
         self._chip.setText(chip)
 
     def _idle_status(self) -> str:
+        if not self._integrity_ok:
+            note = f" ({self._integrity_note})" if self._integrity_note else ""
+            return t("ВНИМАНИЕ: подпись приложения нарушена — запись заблокирована.") + note
         if not self._settings.apply_enabled:
             return t("Готово · запись отключена · «Сканировать» — только отчёт")
         if self._settings.dry_run:
@@ -585,7 +586,7 @@ class MainWindow(QWidget):
         self._dry_run.setEnabled(master and not busy)
         self._scan_button.setEnabled(not busy)
         self._apply_button.setEnabled(master and has_plan and not busy and self._integrity_ok)
-        self._undo_button.setEnabled(not busy and self._ledger_has_rows())
+        self._undo_button.setEnabled(not busy and self._ledger_has_rows() and self._integrity_ok)
         self._language.setEnabled(not busy)
         self._set_accent(self._scan_button, not has_plan)
         self._set_accent(self._apply_button, has_plan and master)

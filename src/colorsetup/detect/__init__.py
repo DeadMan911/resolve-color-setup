@@ -90,10 +90,10 @@ def detect(
 
 
 # ---- built-in vendors (import order = priority) ---------------------------
-from . import bmd as _bmd  # noqa: E402,F401
-from . import colr as _colr  # noqa: E402,F401  (generic fallback, last)
-from . import dji as _dji  # noqa: E402,F401
-from . import panasonic as _panasonic  # noqa: E402,F401
-from . import sony as _sony  # noqa: E402,F401  (registry side effects)
+from . import sony as _sony  # noqa: E402,F401,I001  isort: skip (priority)
+from . import panasonic as _panasonic  # noqa: E402,F401,I001  isort: skip
+from . import dji as _dji  # noqa: E402,F401,I001  isort: skip
+from . import bmd as _bmd  # noqa: E402,F401,I001  isort: skip
+from . import colr as _colr  # noqa: E402,F401,I001  isort: skip (generic fallback, last)
 
 REGISTRY = registry

@@ -261,3 +261,34 @@ def test_codec_details_ignores_audio_tracks(tmp_path: Path) -> None:
     from colorsetup.detect.capture_meta import codec_details
 
     assert codec_details(path) == {}
+
+
+def test_vendor_detection_wins_over_generic_colr(tmp_path: Path) -> None:
+    """P1 regression (qwen4-max gate): a file carrying BOTH DJI keys and a
+    Rec.709 colr tag must resolve via the vendor detector, not the generic
+    one — colr is registered last and must not mask proven vendors."""
+    names = ["com.dji.camera.CameraModel", "com.dji.camera.ColorGammaSxS"]
+    values = ["PP-041", "D-Log"]
+    key_entries = b"".join(struct.pack(">I", 8 + len(n)) + b"mdta" + n.encode() for n in names)
+    keys = _box(b"keys", b"\x00" * 4 + struct.pack(">I", len(names)) + key_entries)
+    items = b""
+    for index, value in enumerate(values, start=1):
+        data = _box(b"data", struct.pack(">II", 1, 0) + value.encode())
+        items += struct.pack(">I", len(data) + 8) + struct.pack(">I", index) + data
+    ilst = _box(b"ilst", items)
+    meta = _box(b"meta", _box(b"hdlr", b"\x00" * 8 + b"mdta" + b"\x00" * 12) + keys + ilst)
+
+    colr = _box(b"colr", b"nclc" + struct.pack(">HHH", 1, 1, 1) + b"\x00\x00")
+    hvc1 = _box(b"hvc1", b"\x00" * 78 + colr)
+    stsd = _box(b"stsd", b"\x00" * 4 + struct.pack(">I", 1) + hvc1)
+    stbl = _box(b"stbl", stsd)
+    mdia = _box(b"mdia", _box(b"hdlr", b"\x00" * 8 + b"vide" + b"\x00" * 12) + _box(b"minf", stbl))
+    video_trak = _box(b"trak", mdia)
+
+    path = tmp_path / "both.mov"
+    path.write_bytes(_box(b"ftyp", b"isom") + _box(b"mdat", b"\x00" * 16) + _box(b"moov", video_trak + _box(b"udta", meta)))
+
+    det = detect(path, enabled_families=frozenset({"dji", "colr"}))
+    assert (det.vendor, det.gamma, det.primaries) == ("DJI", "d-log", "d-gamut"), (
+        "generic colr must not mask proven vendor detections"
+    )
