@@ -36,7 +36,7 @@ class GuiSettings:
     apply_enabled: bool = False
     only_empty: bool = False
     dry_run: bool = True
-    language: str = "ru"
+    language: str = "system"
     families: dict[str, bool] = field(default_factory=default_families)
 
     def __post_init__(self) -> None:
@@ -58,7 +58,7 @@ class GuiSettings:
             apply_enabled=bool(store.value("options/apply_enabled", False, type=bool)),
             only_empty=bool(store.value("options/only_empty", False, type=bool)),
             dry_run=bool(store.value("options/dry_run", True, type=bool)),
-            language=str(store.value("options/language", "ru") or "ru"),
+            language=str(store.value("options/language", "system") or "system"),
             families=families,
         )
 

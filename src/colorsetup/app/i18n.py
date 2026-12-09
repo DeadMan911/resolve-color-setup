@@ -14,7 +14,11 @@ from __future__ import annotations
 import re
 from typing import Any
 
-LANGUAGES: tuple[tuple[str, str], ...] = (("ru", "Русский"), ("en", "English"))
+LANGUAGES: tuple[tuple[str, str], ...] = (
+    ("system", "Как в системе"),
+    ("ru", "Русский"),
+    ("en", "English"),
+)
 
 _en: dict[str, str] = {
     # window chrome
@@ -70,6 +74,7 @@ _en: dict[str, str] = {
     "GUARD: {report.guard_error}": "GUARD: {report.guard_error}",
     "режим не RCM v2": "not in RCM v2 mode",
     "Язык интерфейса": "Interface language",
+    "Как в системе": "System default",
     # family hints (registry)
     "готов · NRT XML": "ready · NRT XML",
     "готов · P2 XML (V-Log)": "ready · P2 XML (V-Log)",
@@ -212,15 +217,59 @@ def files_word(n: int) -> str:
     return "файлов"
 
 
+_mode = "system"
 _lang = "ru"
 
 
+def _system_language() -> str:
+    """Resolve OS UI language to a supported app language.
+
+    ru locale -> Russian; explicit non-ru locale -> English; unknown/C/POSIX ->
+    Russian (canonical app default, preserves previous behavior).
+    """
+    try:
+        from PySide6.QtCore import QLocale
+
+        locales = [str(x) for x in QLocale.system().uiLanguages()]
+        name = str(QLocale.system().name() or "")
+        all_locales = locales + [name]
+        saw_known = False
+        for loc in all_locales:
+            low = loc.lower().replace("_", "-").strip()
+            if not low or low in {"c", "posix"}:
+                continue
+            saw_known = True
+            if low.startswith("ru"):
+                return "ru"
+        if saw_known:
+            return "en"
+    except Exception:
+        pass
+    return "ru"
+
+
+def resolve_language(mode: str) -> str:
+    if mode == "en":
+        return "en"
+    if mode == "ru":
+        return "ru"
+    return _system_language()
+
+
 def set_language(lang: str) -> None:
-    global _lang
-    _lang = "en" if lang == "en" else "ru"
+    """Set active language mode: 'system', 'ru', or 'en'."""
+    global _mode, _lang
+    _mode = lang if lang in {"system", "ru", "en"} else "system"
+    _lang = resolve_language(_mode)
 
 
 def language() -> str:
+    """Active mode ('system'/'ru'/'en')."""
+    return _mode
+
+
+def effective_language() -> str:
+    """Resolved language actually used for strings ('ru' or 'en')."""
     return _lang
 
 

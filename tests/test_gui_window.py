@@ -235,13 +235,17 @@ def test_language_switch_retranslates(qapp: QApplication, tmp_path: Path) -> Non
     window, _clip, _project = _make_window(tmp_path)
     combo = window.findChild(QComboBox, "languageCombo")
     assert combo is not None
+    # default is "system" (index 0); resolve to a known state first
+    codes = window._language_codes
+    assert codes[0] == "system"
+    combo.setCurrentIndex(codes.index("ru"))
     assert _button(window, "scanButton").text() == "Сканировать"
-    combo.setCurrentIndex(1)  # English
+    combo.setCurrentIndex(codes.index("en"))  # English
     assert window._settings.language == "en"
     assert _button(window, "scanButton").text() == "Scan"
     assert _button(window, "applyButton").text() == "Apply"
     # back to Russian
-    combo.setCurrentIndex(0)
+    combo.setCurrentIndex(codes.index("ru"))
     assert _button(window, "scanButton").text() == "Сканировать"
 
 

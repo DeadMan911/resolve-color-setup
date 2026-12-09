@@ -36,3 +36,20 @@ def test_fallback_passes_through() -> None:
     i18n.set_language("en")
     assert i18n.t("что-то новое без перевода") == "что-то новое без перевода"
     i18n.set_language("ru")
+
+
+def test_system_language_resolves(monkeypatch) -> None:
+    from PySide6.QtCore import QLocale
+
+    monkeypatch.setattr(QLocale, "system", staticmethod(lambda: QLocale("ru_RU")))
+    i18n.set_language("system")
+    assert i18n.language() == "system"
+    assert i18n.effective_language() == "ru"
+    assert i18n.t("Сканировать") == "Сканировать"
+
+    monkeypatch.setattr(QLocale, "system", staticmethod(lambda: QLocale("en_US")))
+    i18n.set_language("system")
+    assert i18n.language() == "system"
+    assert i18n.effective_language() == "en"
+    assert i18n.t("Сканировать") == "Scan"
+    i18n.set_language("ru")

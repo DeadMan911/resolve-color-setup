@@ -56,3 +56,9 @@ def test_language_roundtrip(tmp_path: Path) -> None:
 
     GuiSettings(language="xx").save(store)
     assert GuiSettings.load(store).language == "xx"  # unknown passes through, t() falls back to ru
+
+
+def test_language_default_is_system(tmp_path: Path) -> None:
+    store = _store(tmp_path)
+    loaded = GuiSettings.load(store)
+    assert loaded.language == "system"

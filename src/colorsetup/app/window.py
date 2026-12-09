@@ -245,9 +245,14 @@ class MainWindow(QWidget):
         lang_layout.addStretch(1)
         self._language = QComboBox()
         self._language.setObjectName("languageCombo")
-        for _code, name in LANGUAGES:
-            self._language.addItem(name)
-        index = 1 if self._settings.language == "en" else 0
+        self._language_codes: list[str] = []
+        for code, name in LANGUAGES:
+            self._language_codes.append(code)
+            self._language.addItem(t(name))
+        try:
+            index = self._language_codes.index(self._settings.language)
+        except ValueError:
+            index = 0
         self._language.setCurrentIndex(index)
         lang_layout.addWidget(self._language)
         layout.addWidget(lang_row)
@@ -332,7 +337,9 @@ class MainWindow(QWidget):
         self._language.currentIndexChanged.connect(self._on_language_changed)
 
     def _on_language_changed(self) -> None:
-        lang = "en" if self._language.currentIndex() == 1 else "ru"
+        index = self._language.currentIndex()
+        codes = getattr(self, "_language_codes", ["system", "ru", "en"])
+        lang = codes[index] if 0 <= index < len(codes) else "system"
         if lang == self._settings.language:
             return
         self._settings.language = lang
@@ -351,6 +358,9 @@ class MainWindow(QWidget):
         self._correction_note.setText(t("Выкл.: неверные исправляются по метаданным (Rec.709 → ICS камеры)."))
         self._family_note.setText(t("Доступен после подтверждения на реальном файле."))
         self._language_label.setText(t("Язык интерфейса"))
+        for i, (_code, name) in enumerate(LANGUAGES):
+            if i < self._language.count():
+                self._language.setItemText(i, t(name))
         self._empty_state.setText(t("Нажмите «Сканировать»\nфайл · ICS · профиль · действие / причина"))
         self._table.setHorizontalHeaderLabels([t(h) for h in TABLE_HEADERS])
         self._scan_button.setText(t("Сканировать"))
