@@ -54,11 +54,18 @@ class GuiSettings:
             fid: bool(store.value(f"families/{fid}", info.default_enabled, type=bool))
             for fid, info in FAMILIES.items()
         }
+        language = str(store.value("options/language", "system") or "system")
+        user_set = bool(store.value("options/language_user_set", False, type=bool))
+        # Migration: pre-0.2.2 builds always saved "ru" as the hardcoded default.
+        # Treat that stale default as "system" so OS language is respected.
+        # (Explicit Russian choice on a Russian mac resolves to Russian anyway.)
+        if language == "ru" and not user_set and store.contains("options/language"):
+            language = "system"
         return cls(
             apply_enabled=bool(store.value("options/apply_enabled", False, type=bool)),
             only_empty=bool(store.value("options/only_empty", False, type=bool)),
             dry_run=bool(store.value("options/dry_run", True, type=bool)),
-            language=str(store.value("options/language", "system") or "system"),
+            language=language,
             families=families,
         )
 
@@ -68,6 +75,7 @@ class GuiSettings:
         store.setValue("options/only_empty", self.only_empty)
         store.setValue("options/dry_run", self.dry_run)
         store.setValue("options/language", self.language)
+        store.setValue("options/language_user_set", True)
         for fid, enabled in self.families.items():
             store.setValue(f"families/{fid}", enabled)
         store.sync()

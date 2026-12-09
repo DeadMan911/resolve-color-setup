@@ -62,3 +62,20 @@ def test_language_default_is_system(tmp_path: Path) -> None:
     store = _store(tmp_path)
     loaded = GuiSettings.load(store)
     assert loaded.language == "system"
+
+
+def test_legacy_ru_default_migrates_to_system(tmp_path: Path) -> None:
+    store = _store(tmp_path)
+    store.setValue("options/language", "ru")  # old hardcoded default
+    store.sync()
+    loaded = GuiSettings.load(store)
+    assert loaded.language == "system"
+
+
+def test_explicit_ru_choice_is_preserved(tmp_path: Path) -> None:
+    store = _store(tmp_path)
+    store.setValue("options/language", "ru")
+    store.setValue("options/language_user_set", True)
+    store.sync()
+    loaded = GuiSettings.load(store)
+    assert loaded.language == "ru"

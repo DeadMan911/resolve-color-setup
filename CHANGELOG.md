@@ -14,6 +14,16 @@ versions match GitHub releases (tags). Every release updates this file.
 - DMG с подписью Developer ID + нотаризация (сейчас ad-hoc)
 - Windows-порт
 
+## [0.2.4-dev] — 2026-12-09
+
+### RU
+- **Локализация:** миграция старого сохранённого значения `ru` (дефолт до 0.2.2) в режим «Как в системе», чтобы язык macOS применялся автоматически (на русской macOS результат остаётся русским).
+- **DMG:** добавлен ярлык `/Applications` рядом с приложением для установки перетаскиванием.
+
+### EN
+- **Localization:** migrate the legacy saved `ru` default (pre-0.2.2) to “System default” so the macOS language is respected automatically (on a Russian macOS the result stays Russian).
+- **DMG:** added an `/Applications` shortcut next to the app for drag-and-drop install.
+
 ## [0.2.3-dev] — 2026-12-09
 
 ### RU

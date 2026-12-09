@@ -49,6 +49,7 @@ def main() -> int:
     stage = Path(tempfile.mkdtemp(prefix=f"colorsetup-dmg-{ver}-"))
     try:
         shutil.copytree(app, stage / "ColorSetup.app", symlinks=True)
+        (stage / "Applications").symlink_to("/Applications")
         html = GUIDE.read_text(encoding="utf-8").replace("{version}", ver)
         (stage / "УСТАНОВКА-INSTALL.html").write_text(html, encoding="utf-8")
         dmg_tmp = Path(tempfile.mkdtemp(prefix="colorsetup-dmg-out-")) / "out.dmg"
