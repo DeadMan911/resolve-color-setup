@@ -224,28 +224,23 @@ _lang = "ru"
 def _system_language() -> str:
     """Resolve OS UI language to a supported app language.
 
-    ru locale -> Russian; explicit non-ru locale -> English; unknown/C/POSIX ->
-    Russian (canonical app default, preserves previous behavior).
+    ru locale -> Russian; anything else (including unknown/C/POSIX) -> English.
     """
     try:
         from PySide6.QtCore import QLocale
 
         locales = [str(x) for x in QLocale.system().uiLanguages()]
         name = str(QLocale.system().name() or "")
-        all_locales = locales + [name]
-        saw_known = False
-        for loc in all_locales:
+        for loc in locales + [name]:
             low = loc.lower().replace("_", "-").strip()
             if not low or low in {"c", "posix"}:
                 continue
-            saw_known = True
             if low.startswith("ru"):
                 return "ru"
-        if saw_known:
             return "en"
     except Exception:
         pass
-    return "ru"
+    return "en"
 
 
 def resolve_language(mode: str) -> str:

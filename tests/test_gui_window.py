@@ -124,12 +124,13 @@ def _make_window(
     *,
     apply_enabled: bool = False,
     dry_run: bool = True,
+    language: str = "ru",
 ) -> tuple[MainWindow, FakeClip, FakeProject]:
     clip = FakeClip("a.mp4")
     clip.properties["File Path"] = str(_sony_mp4(tmp_path / "a.mp4"))
     project = FakeProject()
     session = PoolSession(clips={"a.mp4": clip}, project=project)
-    settings = GuiSettings(apply_enabled=apply_enabled, dry_run=dry_run)
+    settings = GuiSettings(apply_enabled=apply_enabled, dry_run=dry_run, language=language)
     window = MainWindow(
         session_factory=lambda: session,
         ledger=LedgerStore(tmp_path / "ledger"),

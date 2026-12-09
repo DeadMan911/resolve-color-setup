@@ -14,15 +14,23 @@ versions match GitHub releases (tags). Every release updates this file.
 - DMG с подписью Developer ID + нотаризация (сейчас ad-hoc)
 - Windows-порт
 
+## [0.2.3-dev] — 2026-12-09
+
+### RU
+- **Локализация:** для режима «Как в системе» при неопределённой/пустой системной локали (C/POSIX) теперь выбирается английский (вместо русского).
+
+### EN
+- **Localization:** in “System default” mode, an unknown/empty system locale (C/POSIX) now falls back to English (instead of Russian).
+
 ## [0.2.2-dev] — 2026-12-09
 
 ### RU
 - **Локализация:** добавлен третий вариант «Как в системе» (по умолчанию) — язык интерфейса следует языку macOS; ручной выбор «Русский» / «English» сохранён.
-- Настройка языка сохраняется (`system`/`ru`/`en`); для неизвестной/пустой системной локали используется русский (канонический язык приложения).
+- Настройка языка сохраняется (`system`/`ru`/`en`).
 
 ### EN
 - **Localization:** added a third option “System default” (default) — the UI follows the macOS language; manual “Русский” / “English” selection remains.
-- Language setting is persisted (`system`/`ru`/`en`); unknown/empty system locale falls back to Russian (the app’s canonical language).
+- Language setting is persisted (`system`/`ru`/`en`).
 
 ## [0.2.1-dev] — 2026-12-08
 
