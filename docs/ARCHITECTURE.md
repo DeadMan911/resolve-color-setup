@@ -2,7 +2,7 @@
 
 ## 1. Миссия и границы
 
-ColorSetup for DaVinci Resolve назначает клипам медиапула **Input Color Space /
+SteadyColor for DaVinci Resolve назначает клипам медиапула **Input Color Space /
 Input Gamma** по метаданным видеофайла (гамма/гамут съёмки), для любого вендора,
 у которого эти метаданные доказуемо читаются из контейнера. Граница предмета:
 **цветовые метаданные контейнеров** — не гироскопы, не стабильность, не таймлайны.
@@ -16,9 +16,9 @@ gyro-продуктом размывает и продукт, и тесты, и 
 
 | Артефакт | Источник (commit) | Куда | Зачем |
 |---|---|---|---|
-| Слой записи в медиапул (ops/plan/ledger/guard/mode-switch/revert) | `resolve_pool_write.py` @ eca1446 | `src/colorsetup/pool_write.py` (vendor) | единственно проверенный живой безопасный путь записи ICS |
-| Сканер Sony NRT XML (боксы `nrtm`/`meta`) | `sony_nrt.py` @ 0314d77 | `src/colorsetup/detect/sony_scan.py` (vendor) | детект gamma/primaries без exiftool, <10 мс/файл |
-| Планировщик авто-цвета (only-empty, skip-reasons) | `pool_autocolor.py` @ 0314d77 | `src/colorsetup/plan.py` (переработан под реестр вендоров) | семантика v1, утверждённая комитетом |
+| Слой записи в медиапул (ops/plan/ledger/guard/mode-switch/revert) | `resolve_pool_write.py` @ eca1446 | `src/steadycolor/pool_write.py` (vendor) | единственно проверенный живой безопасный путь записи ICS |
+| Сканер Sony NRT XML (боксы `nrtm`/`meta`) | `sony_nrt.py` @ 0314d77 | `src/steadycolor/detect/sony_scan.py` (vendor) | детект gamma/primaries без exiftool, <10 мс/файл |
+| Планировщик авто-цвета (only-empty, skip-reasons) | `pool_autocolor.py` @ 0314d77 | `src/steadycolor/plan.py` (переработан под реестр вендоров) | семантика v1, утверждённая комитетом |
 | Протокол живой проверки API | `reports/RESEARCH-RESOLVE-METADATA-2026-12-07.md` + аддендум 2026-12-08 | `docs/RESOLVE-WRITE-API-PROTOCOL.md` | факты: ключи, mode-switch, guard, ledger |
 | Макет интерфейса (две карточки, гейтинг подпунктов) | макет v2 (offscreen-рендер темы SteadyTakes) | `docs/mockups/settings_mockup_v2.png` | визуальный контракт GUI |
 | Паттерны: mock-транспорт в тестах, dry-run-first, ledger/revert, QSettings-гейтинг | тесты/код SteadyTakes | tests/, будущий GUI | одинаковый интерфейс и дисциплина |
@@ -113,7 +113,7 @@ GUI — offscreen self-test (pyside6-gui-selftest); билды — check_portabi
 | `app/settings.py` | QSettings (`options/*`, `families/*`); `NEEDS_SAMPLE` принудительно OFF |
 | `app/workers.py` | QThread-обёртка: все вызовы Resolve — вне UI-потока |
 | `app/service.py` | scan/write через общий `plan` + `pool_write` (один код-путь с CLI) |
-| `app/main.py` | entry point `colorsetup-gui` (`python -m colorsetup.app`) |
+| `app/main.py` | entry point `steadycolor-gui` (`python -m steadycolor.app`) |
 | `compat.py` | версионный гейт: macOS 14.4+ / Python 3.10–3.15 / PySide6 6.12.x / Resolve 19.1+; предупреждения в статус-баре |
 
 Проверка: offscreen-тесты проходят путь scan → dry-run → apply (mode-switch +

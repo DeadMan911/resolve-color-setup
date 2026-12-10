@@ -1,11 +1,11 @@
-# SESSION HANDOFF — ColorSetup for Resolve
+# SESSION HANDOFF — SteadyColor for Resolve
 
 Обновлено: 2026-12-08 (вечер). Статус: **v0.2.0-dev собран, опубликован и принят владельцем** («все хорошо» после живой проверки на нескольких проектах).
 
 ## Что готово (актуальное состояние)
 
-- **Релиз**: https://github.com/DeadMan911/resolve-color-setup/releases/tag/v0.2.0-dev
-  (prerelease; ассеты `ColorSetup.app.zip` + `SHA256SUMS.txt`; сборка лежит также в
+- **Релиз**: https://github.com/DeadMan911/steady-color/releases/tag/v0.2.0-dev
+  (prerelease; ассеты `SteadyColor.app.zip` + `SHA256SUMS.txt`; сборка лежит также в
   `tools/builds/v0.2.0-dev/`, ad-hoc подпись, `codesign --verify` passes)
 - **Код**: ветка `main`, HEAD = коммит с фиксом позиции инспектора; гейты — 96 тестов,
   ruff check/format, mypy: зелёные.
@@ -46,9 +46,9 @@
 
 ## Как запускать (шпаргалка)
 
-- GUI: открыть `tools/builds/v0.2.0-dev/ColorSetup.app` (Resolve должен быть запущен;
+- GUI: открыть `tools/builds/v0.2.0-dev/SteadyColor.app` (Resolve должен быть запущен;
   первый запуск — ПКМ → «Открыть» из-за ad-hoc подписи).
-- CLI: `PYTHONPATH=src .venv/bin/python -m colorsetup.cli scan|preview|apply|undo`.
+- CLI: `PYTHONPATH=src .venv/bin/python -m steadycolor.cli scan|preview|apply|undo`.
 - Гейты: `.venv/bin/python -m pytest -q && ruff check src tests tools && ruff format --check src tests && mypy src`.
-- Сборка новой версии: поднять версию в `src/colorsetup/app/version.py` (+pyproject) →
+- Сборка новой версии: поднять версию в `src/steadycolor/app/version.py` (+pyproject) →
   `.venv/bin/python tools/build_app.py` → `tools/builds/v<версия>/`.

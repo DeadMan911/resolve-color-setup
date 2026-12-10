@@ -79,4 +79,4 @@ Sony XAVC-S: NRT XML лежит в топ-левел боксе `meta` (payload 
 `<Item name="CaptureGammaEquation" value="s-log3-cine"/>`,
 `<Item name="CaptureColorPrimaries" value="s-gamut3-cine"/>`. Сканер —
 потоковый обход ISO-BMFF боксов (mdat пропускается seek'ом), <10 мс/файл на
-200 МБ. Реализация: `src/colorsetup/detect/sony_scan.py`.
+200 МБ. Реализация: `src/steadycolor/detect/sony_scan.py`.

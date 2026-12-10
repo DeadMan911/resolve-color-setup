@@ -14,6 +14,14 @@ versions match GitHub releases (tags). Every release updates this file.
 - DMG с подписью Developer ID + нотаризация (сейчас ad-hoc)
 - Windows-порт
 
+## [0.2.5-dev] — 2026-12-10
+
+### RU
+- **Переименование ColorSetup → SteadyColor**: приложение теперь в одном семействе с SteadyTakes (и новым ingest-инструментом SteadyCard). GitHub-репозиторий переименован в `DeadMan911/steady-color` (старые ссылки редиректятся), пакет — `steadycolor`, бандл — `SteadyColor.app`. Настройки пользователей мигрируют автоматически (QSettings `ColorSetup` → `SteadyColor`, один раз при первом запуске).
+
+### EN
+- **Rename ColorSetup → SteadyColor**: the app now joins the SteadyTakes family (alongside the new SteadyCard ingest tool). GitHub repo renamed to `DeadMan911/steady-color` (old links redirect), package `steadycolor`, bundle `SteadyColor.app`. User settings migrate automatically (QSettings `ColorSetup` → `SteadyColor`, once on first launch).
+
 ## [0.2.4-dev] — 2026-12-09
 
 ### RU

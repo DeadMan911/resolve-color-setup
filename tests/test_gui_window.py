@@ -17,10 +17,10 @@ from PySide6.QtWidgets import (  # noqa: F401
     QTableWidget,
 )
 
-from colorsetup.app.settings import GuiSettings
-from colorsetup.app.window import MainWindow
-from colorsetup.cli import LedgerStore
-from colorsetup.pool_write import ICS_PROPERTY, PoolSession
+from steadycolor.app.settings import GuiSettings
+from steadycolor.app.window import MainWindow
+from steadycolor.cli import LedgerStore
+from steadycolor.pool_write import ICS_PROPERTY, PoolSession
 
 _XML = (
     b'<?xml version="1.0"?><NonRealTimeMeta><AcquisitionRecord>'
@@ -265,13 +265,13 @@ def test_idle_status_reflects_write_state(qapp: QApplication, tmp_path: Path) ->
 
 
 def test_about_button_opens_dialog(qapp: QApplication, tmp_path: Path) -> None:
-    from colorsetup.app.about import AboutDialog
+    from steadycolor.app.about import AboutDialog
 
     window, _clip, _project = _make_window(tmp_path)
     button = window.findChild(QPushButton, "aboutButton")
     assert button is not None
     dialog = AboutDialog(window)
-    assert "ColorSetup" in dialog.windowTitle()
+    assert "SteadyColor" in dialog.windowTitle()
     texts = " ".join(child.text() for child in dialog.findChildren(QLabel))
     assert "github.com/deadman911/resolve-color-setup" in texts
     assert "steadytakes.com" in texts
@@ -279,14 +279,14 @@ def test_about_button_opens_dialog(qapp: QApplication, tmp_path: Path) -> None:
 
 
 def test_tampered_bundle_blocks_writes(qapp: QApplication, tmp_path: Path, monkeypatch) -> None:
-    import colorsetup.app.window as window_mod
+    import steadycolor.app.window as window_mod
 
     monkeypatch.setattr(window_mod, "integrity_status", lambda: (False, "seal mismatch"))
     window2, _clip, _project = _make_window(tmp_path, apply_enabled=True, dry_run=False)
     status = window2.findChild(QLabel, "statusText")
     assert "подпись приложения нарушена" in status.text()
     # even with a plan present the write stays blocked
-    from colorsetup.plan import AutocolorRow
+    from steadycolor.plan import AutocolorRow
 
     window2._rows = [AutocolorRow("a.mp4", "", None, None, None, "S-Gamut3.Cine/S-Log3", None)]
     window2._update_controls()

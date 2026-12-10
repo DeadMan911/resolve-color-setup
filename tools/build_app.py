@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the release .app into a version-scoped folder.
 
-Each build lands in ``tools/builds/v<version>/ColorSetup.app`` — previous
+Each build lands in ``tools/builds/v<version>/SteadyColor.app`` — previous
 versions are never overwritten.  Alongside the bundle a ``SHA256SUMS.txt``
 records the hashes of the binary and the bundle manifest.
 
@@ -17,11 +17,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 VENV_PY = ROOT / ".venv" / "bin" / "python"
-SPEC = ROOT / "tools" / "colorsetup.spec"
+SPEC = ROOT / "tools" / "steadycolor.spec"
 
 
 def version() -> str:
-    text = (ROOT / "src" / "colorsetup" / "app" / "version.py").read_text(encoding="utf-8")
+    text = (ROOT / "src" / "steadycolor" / "app" / "version.py").read_text(encoding="utf-8")
     for line in text.splitlines():
         if line.startswith("__version__"):
             return line.split("=")[1].strip().strip('"').strip("'")
@@ -39,7 +39,7 @@ def sha256(path: Path) -> str:
 def main() -> int:
     ver = version()
     out_dir = ROOT / "tools" / "builds" / f"v{ver}"
-    app_path = out_dir / "ColorSetup.app"
+    app_path = out_dir / "SteadyColor.app"
     if app_path.exists():
         print(f"версия {ver} уже собрана: {app_path}")
         return 1
@@ -60,14 +60,14 @@ def main() -> int:
         check=True,
     )
     # PyInstaller also emits a plain onedir folder next to the bundle.
-    stray = out_dir / "ColorSetup"
+    stray = out_dir / "SteadyColor"
     if stray.is_dir():
         shutil.rmtree(stray)
-    binary = app_path / "Contents" / "MacOS" / "ColorSetup"
-    lines = [f"{sha256(binary)}  ColorSetup.app/Contents/MacOS/ColorSetup"]
+    binary = app_path / "Contents" / "MacOS" / "SteadyColor"
+    lines = [f"{sha256(binary)}  SteadyColor.app/Contents/MacOS/SteadyColor"]
     plist = app_path / "Contents" / "Info.plist"
     if plist.exists():
-        lines.append(f"{sha256(plist)}  ColorSetup.app/Contents/Info.plist")
+        lines.append(f"{sha256(plist)}  SteadyColor.app/Contents/Info.plist")
     (out_dir / "SHA256SUMS.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"готово: {app_path}")
     print(f"хэши: {out_dir / 'SHA256SUMS.txt'}")

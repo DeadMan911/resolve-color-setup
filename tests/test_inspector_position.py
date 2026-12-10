@@ -16,7 +16,7 @@ from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QApplication
 from test_gui_window import _button, _make_window
 
-from colorsetup.app.inspector import PANEL_GAP, Y_SLACK, compute_position
+from steadycolor.app.inspector import PANEL_GAP, Y_SLACK, compute_position
 
 PANEL = QSize(384, 501)  # real inspector size on the 1100x680 window
 SCREEN = QRect(0, 0, 1920, 1080)

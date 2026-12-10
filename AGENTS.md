@@ -1,4 +1,4 @@
-# Правила агентов — resolve-color-setup (ColorSetup for Resolve)
+# Правила агентов — resolve-color-setup (SteadyColor for Resolve)
 
 Дополняют `PROMPT.md` (миссия, границы, жёсткие правила). Загружаются автоматически
 для сессий в этой папке.

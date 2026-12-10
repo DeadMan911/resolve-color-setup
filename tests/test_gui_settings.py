@@ -6,7 +6,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QSettings
 
-from colorsetup.app.settings import GuiSettings
+from steadycolor.app.settings import GuiSettings
 
 
 def _store(tmp_path: Path) -> QSettings:

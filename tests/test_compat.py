@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from colorsetup.compat import check_environment, parse_version
+from steadycolor.compat import check_environment, parse_version
 
 
 def test_parse_version() -> None:

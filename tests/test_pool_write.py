@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from colorsetup.pool_write import (
+from steadycolor.pool_write import (
     GUARDED_COLOR_SCIENCE,
     OpAddMarker,
     OpClearColor,

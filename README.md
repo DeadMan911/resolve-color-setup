@@ -1,11 +1,11 @@
-# ColorSetup for Resolve
+# SteadyColor for Resolve
 
-[![version](https://img.shields.io/badge/version-0.1.0--dev-blue)]()
+[![version](https://img.shields.io/badge/version-0.2.5--dev-blue)]()
 [![platform](https://img.shields.io/badge/platform-macOS%2015%2B%20Apple%20Silicon-black)]()
 [![resolve](https://img.shields.io/badge/DaVinci%20Resolve-19.1%2B%20Studio-9c0)]()
 [![changelog](https://img.shields.io/badge/changelog-CHANGELOG.md-7eaaeb)](CHANGELOG.md)
 
-**EN:** ColorSetup assigns **Input Color Space / Input Gamma** to DaVinci Resolve
+**EN:** SteadyColor assigns **Input Color Space / Input Gamma** to DaVinci Resolve
 media-pool clips by reading the *video file's own container metadata* — no
 guessing, no filename hacks. PySide6 GUI + CLI, ledger with undo.
 
@@ -58,11 +58,11 @@ there (RU+EN).
 
 ```bash
 PY=.venv/bin/python                        # uv venv, PySide6 6.12 (см. reports/)
-$PY -m colorsetup.cli scan /path/to/shoot        # детект без Resolve
-$PY -m colorsetup.cli scan --families sony /path/to/shoot   # только выбранные семейства
-$PY -m colorsetup.cli preview                    # dry-run по медиапулу
-$PY -m colorsetup.cli apply                      # запись + ledger
-$PY -m colorsetup.cli undo                       # откат по ledger
+$PY -m steadycolor.cli scan /path/to/shoot        # детект без Resolve
+$PY -m steadycolor.cli scan --families sony /path/to/shoot   # только выбранные семейства
+$PY -m steadycolor.cli preview                    # dry-run по медиапулу
+$PY -m steadycolor.cli apply                      # запись + ledger
+$PY -m steadycolor.cli undo                       # откат по ledger
 ```
 
 (запуск из корня репозитория: пакет лежит в `src/`, для CLI добавить
@@ -71,12 +71,12 @@ $PY -m colorsetup.cli undo                       # откат по ledger
 ## Быстрый старт (GUI)
 
 ```bash
-PYTHONPATH=src $PY -m colorsetup.app        # окно настроек (Resolve можно не запускать)
+PYTHONPATH=src $PY -m steadycolor.app        # окно настроек (Resolve можно не запускать)
 ```
 
 Мастер-галочка «Применять ICS / IG» по умолчанию выключена: «Сканировать»
 всегда даёт только dry-run превью. Запись включается вручную, журнал
-(`~/.colorsetup/ledger`) позволяет откатить последнее применение.
+(`~/.steadycolor/ledger`) позволяет откатить последнее применение.
 
 ## Разработка
 
@@ -91,5 +91,5 @@ $PY tools/sync_core.py --check     # дрейф vendor-кода относите
 
 ## Лицензия / License
 
-**ColorSetup for DaVinci Resolve** — бесплатная beta. Исходники открыты для чтения (не open source).
+**SteadyColor for DaVinci Resolve** — бесплатная beta. Исходники открыты для чтения (не open source).
 Подробности — в файле [LICENSE](LICENSE).

@@ -17,7 +17,7 @@ import cairosvg
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
-RESOURCES = ROOT / "src" / "colorsetup" / "resources"
+RESOURCES = ROOT / "src" / "steadycolor" / "resources"
 MASTER = RESOURCES / "icon_master.svg"
 ICNS = RESOURCES / "AppIcon.icns"
 SIZES = (16, 32, 64, 128, 256, 512, 1024)

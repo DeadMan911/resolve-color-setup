@@ -5,9 +5,9 @@ from __future__ import annotations
 import struct
 from pathlib import Path
 
-from colorsetup.detect import Detection, detect
-from colorsetup.detect.registry import FAMILIES, FamilyStatus
-from colorsetup.mapping import map_detection
+from steadycolor.detect import Detection, detect
+from steadycolor.detect.registry import FAMILIES, FamilyStatus
+from steadycolor.mapping import map_detection
 
 
 def _box(btype: bytes, payload: bytes) -> bytes:

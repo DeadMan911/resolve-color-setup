@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from colorsetup.app import i18n
-from colorsetup.mapping import SKIP_REASONS
+from steadycolor.app import i18n
+from steadycolor.mapping import SKIP_REASONS
 
 
 @pytest.fixture()

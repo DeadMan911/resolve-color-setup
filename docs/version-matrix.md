@@ -163,7 +163,7 @@
 | DaVinci Resolve | **21.2.1 Studio** | `Info.plist` приложения |
 | Целевой floor | macOS 15+ / Apple Silicon / Resolve 19.1+ / PySide6 6.12.x | решение владельца, §10 отчёта |
 
-**Гейт совместимости в коде:** `colorsetup.compat.check_environment()` проверяет
+**Гейт совместимости в коде:** `steadycolor.compat.check_environment()` проверяет
 Python, macOS, PySide6 и установленный Resolve при старте GUI. Несовпадение не
 блокирует запуск, но выводится предупреждением в статус-баре (и в tooltip).
 Проверка покрыта тестами `tests/test_compat.py`.

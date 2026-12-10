@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 import sys
 
-from colorsetup import bridge
+from steadycolor import bridge
 
 
 def test_default_paths_macos(monkeypatch) -> None:

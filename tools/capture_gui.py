@@ -1,4 +1,4 @@
-"""Offscreen capture of the real ColorSetup window (v0.1) with a fake pool.
+"""Offscreen capture of the real SteadyColor window (v0.1) with a fake pool.
 
 Design/verification artifact: no live Resolve, no writes.  Saves
 ``docs/mockups/app_v0_1_<state>.png``.
@@ -21,12 +21,12 @@ sys.path.insert(0, str(ROOT / "src"))
 from PySide6.QtCore import QSettings  # noqa: E402
 from PySide6.QtWidgets import QApplication, QCheckBox, QPushButton  # noqa: E402
 
-from colorsetup.app.inspector import PANEL_GAP  # noqa: E402
-from colorsetup.app.settings import GuiSettings  # noqa: E402
-from colorsetup.app.theme import apply_theme  # noqa: E402
-from colorsetup.app.window import MainWindow  # noqa: E402
-from colorsetup.cli import LedgerStore  # noqa: E402
-from colorsetup.pool_write import ICS_PROPERTY, PoolSession  # noqa: E402
+from steadycolor.app.inspector import PANEL_GAP  # noqa: E402
+from steadycolor.app.settings import GuiSettings  # noqa: E402
+from steadycolor.app.theme import apply_theme  # noqa: E402
+from steadycolor.app.window import MainWindow  # noqa: E402
+from steadycolor.cli import LedgerStore  # noqa: E402
+from steadycolor.pool_write import ICS_PROPERTY, PoolSession  # noqa: E402
 
 _XML = (
     b'<?xml version="1.0"?><NonRealTimeMeta><AcquisitionRecord>'
@@ -219,7 +219,7 @@ def _capture(window: Any, app: QApplication, name: str, *, scan: bool = False) -
 
 
 def main() -> int:
-    workdir = Path(tempfile.mkdtemp(prefix="colorsetup-capture-"))
+    workdir = Path(tempfile.mkdtemp(prefix="steadycolor-capture-"))
     clips = {
         "A007C003_260101_R1EC.mp4": FakeClip(
             "A007C003_260101_R1EC.mp4", str(_sony_mp4(workdir / "empty.mp4"))

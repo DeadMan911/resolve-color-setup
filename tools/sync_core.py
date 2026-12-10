@@ -21,8 +21,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 
 TARGETS: dict[str, str] = {
-    "src/gimbal_stability/resolve_pool_write.py": "src/colorsetup/pool_write.py",
-    "src/gimbal_stability/sony_nrt.py": "src/colorsetup/detect/sony_scan.py",
+    "src/gimbal_stability/resolve_pool_write.py": "src/steadycolor/pool_write.py",
+    "src/gimbal_stability/sony_nrt.py": "src/steadycolor/detect/sony_scan.py",
 }
 _PROV_RE = re.compile(r"^Vendored from gimbal-stability commit ([0-9a-f]+)", re.MULTILINE)
 

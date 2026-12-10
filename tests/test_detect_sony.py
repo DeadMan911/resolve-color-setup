@@ -5,8 +5,8 @@ from __future__ import annotations
 import struct
 from pathlib import Path
 
-from colorsetup.detect import Detection, detect, registry
-from colorsetup.detect.sony import SonyNrtDetector
+from steadycolor.detect import Detection, detect, registry
+from steadycolor.detect.sony import SonyNrtDetector
 
 _XML = (
     b'<?xml version="1.0"?><NonRealTimeMeta><AcquisitionRecord>'

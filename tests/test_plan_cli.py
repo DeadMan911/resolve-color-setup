@@ -7,10 +7,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from colorsetup import cli
-from colorsetup.detect import Detection
-from colorsetup.plan import build_autocolor_plan, video_clips
-from colorsetup.pool_write import ICS_PROPERTY, OpSetInputColorSpace, PoolSession
+from steadycolor import cli
+from steadycolor.detect import Detection
+from steadycolor.plan import build_autocolor_plan, video_clips
+from steadycolor.pool_write import ICS_PROPERTY, OpSetInputColorSpace, PoolSession
 
 _XML = (
     b'<?xml version="1.0"?><NonRealTimeMeta><AcquisitionRecord>'
@@ -281,7 +281,7 @@ def test_gui_jobs_always_reconnect(tmp_path: Path) -> None:
 
     build_autocolor_plan({}, {}, detector=lambda path: Detection(None, None, None, None))  # smoke
     assert not calls  # planner itself never connects
-    from colorsetup.app import service
+    from steadycolor.app import service
 
     service.scan_pool(factory(), only_empty=False)
     service.write_pool(factory(), only_empty=False, apply=False)

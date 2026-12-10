@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from colorsetup.detect import Detection
-from colorsetup.mapping import map_detection
+from steadycolor.detect import Detection
+from steadycolor.mapping import map_detection
 
 
 def test_known_pairs() -> None:

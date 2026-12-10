@@ -9,12 +9,12 @@ from __future__ import annotations
 import struct
 from pathlib import Path
 
-from colorsetup.detect import detect
-from colorsetup.detect.bmd import BmdRawDetector
-from colorsetup.detect.colr import ColrDetector
-from colorsetup.detect.dji import DjiDetector
-from colorsetup.detect.panasonic import PanasonicP2Detector
-from colorsetup.mapping import map_detection
+from steadycolor.detect import detect
+from steadycolor.detect.bmd import BmdRawDetector
+from steadycolor.detect.colr import ColrDetector
+from steadycolor.detect.dji import DjiDetector
+from steadycolor.detect.panasonic import PanasonicP2Detector
+from steadycolor.mapping import map_detection
 
 _P2_XML = b"""<?xml version="1.0" encoding="UTF-8"?>
 <ClipMain xmlns="urn:schemas-Professional-Plug-in:Semi-Pro:ClipMetadata:v1.0">
@@ -242,7 +242,7 @@ def test_codec_details_hvcc_bit_depth_and_chroma(tmp_path: Path) -> None:
     path = tmp_path / "dji.mov"
     path.write_bytes(_box(b"ftyp", b"isom") + _box(b"mdat", b"\x00" * 16) + _box(b"moov", trak))
 
-    from colorsetup.detect.capture_meta import codec_details, container_brand
+    from steadycolor.detect.capture_meta import codec_details, container_brand
 
     assert codec_details(path) == {"Битность": "10 бит", "Субдискретизация": "4:2:0"}
     assert container_brand(path) == "MP4"
@@ -258,7 +258,7 @@ def test_codec_details_ignores_audio_tracks(tmp_path: Path) -> None:
     path = tmp_path / "audio.mov"
     path.write_bytes(_box(b"ftyp", b"isom") + _box(b"moov", trak))
 
-    from colorsetup.detect.capture_meta import codec_details
+    from steadycolor.detect.capture_meta import codec_details
 
     assert codec_details(path) == {}
 
