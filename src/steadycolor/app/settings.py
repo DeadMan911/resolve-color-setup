@@ -51,6 +51,7 @@ class GuiSettings:
     only_empty: bool = False
     dry_run: bool = True
     language: str = "system"
+    donate_thanked: bool = False  # D21-port: suppress the donation prompt permanently
     families: dict[str, bool] = field(default_factory=default_families)
 
     def __post_init__(self) -> None:
@@ -80,6 +81,7 @@ class GuiSettings:
             only_empty=bool(store.value("options/only_empty", False, type=bool)),
             dry_run=bool(store.value("options/dry_run", True, type=bool)),
             language=language,
+            donate_thanked=bool(store.value("options/donate_thanked", False, type=bool)),
             families=families,
         )
 
@@ -90,6 +92,7 @@ class GuiSettings:
         store.setValue("options/dry_run", self.dry_run)
         store.setValue("options/language", self.language)
         store.setValue("options/language_user_set", True)
+        store.setValue("options/donate_thanked", self.donate_thanked)
         for fid, enabled in self.families.items():
             store.setValue(f"families/{fid}", enabled)
         store.sync()

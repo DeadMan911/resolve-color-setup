@@ -79,3 +79,10 @@ def test_explicit_ru_choice_is_preserved(tmp_path: Path) -> None:
     store.sync()
     loaded = GuiSettings.load(store)
     assert loaded.language == "ru"
+
+
+def test_donate_thanked_roundtrip(tmp_path: Path) -> None:
+    store = _store(tmp_path)
+    assert GuiSettings.load(store).donate_thanked is False  # default: prompt shown
+    GuiSettings(donate_thanked=True).save(store)
+    assert GuiSettings.load(store).donate_thanked is True

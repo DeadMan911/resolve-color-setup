@@ -14,6 +14,14 @@ versions match GitHub releases (tags). Every release updates this file.
 - DMG с подписью Developer ID + нотаризация (сейчас ad-hoc)
 - Windows-порт
 
+## [0.2.6-dev] — 2026-12-10
+
+### RU
+- **Окно доната при закрытии** (порт из SteadyCard, D21): немодальный диалог «Вам нравится SteadyColor?» при закрытии главного окна (не блокирует и не мешает закрыть приложение); кнопка «Я уже поддержал» запоминается локально (honor system) и больше не показывает приглашение; ссылка оплаты — Prodamus payform (steadytakes.payform.ru), сумма любая на стороне платящего. Язык диалога следует языку приложения.
+
+### EN
+- **Donation prompt on close** (ported from SteadyCard, D21): non-modal "Enjoying SteadyColor?" dialog shown when the main window closes (never blocks quitting); "I already supported" is remembered locally (honor system) and suppresses the prompt afterwards; payment link is Prodamus payform (steadytakes.payform.ru) — any amount entered by the payer. Dialog language follows the app language.
+
 ## [0.2.5-dev] — 2026-12-10
 
 ### RU

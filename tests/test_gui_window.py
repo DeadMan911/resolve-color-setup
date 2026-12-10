@@ -125,12 +125,15 @@ def _make_window(
     apply_enabled: bool = False,
     dry_run: bool = True,
     language: str = "ru",
+    donate_thanked: bool = False,
 ) -> tuple[MainWindow, FakeClip, FakeProject]:
     clip = FakeClip("a.mp4")
     clip.properties["File Path"] = str(_sony_mp4(tmp_path / "a.mp4"))
     project = FakeProject()
     session = PoolSession(clips={"a.mp4": clip}, project=project)
-    settings = GuiSettings(apply_enabled=apply_enabled, dry_run=dry_run, language=language)
+    settings = GuiSettings(
+        apply_enabled=apply_enabled, dry_run=dry_run, language=language, donate_thanked=donate_thanked
+    )
     window = MainWindow(
         session_factory=lambda: session,
         ledger=LedgerStore(tmp_path / "ledger"),
@@ -291,3 +294,56 @@ def test_tampered_bundle_blocks_writes(qapp: QApplication, tmp_path: Path, monke
     window2._rows = [AutocolorRow("a.mp4", "", None, None, None, "S-Gamut3.Cine/S-Log3", None)]
     window2._update_controls()
     assert not window2._apply_button.isEnabled()
+
+
+def test_donate_dialog_flow(qapp: QApplication, tmp_path: Path) -> None:
+    """D21-port: donation prompt on close, follows app language, suppressed
+    after «I already supported» (honor system)."""
+    import steadycolor.app.window as window_mod
+    from steadycolor.app import i18n
+    from steadycolor.app.donate import DonateDialog
+
+    holder_before = len(window_mod._DONATE_HOLDER)
+    window, _clip, _project = _make_window(tmp_path, language="en")
+    assert not window._settings.donate_thanked
+    window.close()
+    assert window._donate_asked is True
+    assert window._settings.donate_thanked is False  # honor system, not yet
+    assert len(window_mod._DONATE_HOLDER) == holder_before + 1  # non-modal survives close
+
+    i18n.set_language("en")
+    captured: list[bool] = []
+
+    def on_already() -> None:
+        captured.append(True)
+
+    dialog = DonateDialog(on_already=on_already)
+    texts = [b.text() for b in dialog.findChildren(QPushButton)]
+    assert "Donate 💛" in texts
+    assert "I already supported — don't show again" in texts
+    assert "Close" in texts
+    dialog._already()
+    assert captured == [True]
+    assert dialog.result() == DonateDialog.ALREADY
+    dialog.close()
+
+    i18n.set_language("ru")
+    dialog_ru = DonateDialog(on_already=on_already)
+    texts_ru = [b.text() for b in dialog_ru.findChildren(QPushButton)]
+    assert "Отблагодарить 💛" in texts_ru
+    assert "Я уже поддержал — больше не показывать" in texts_ru
+    dialog_ru._already()
+    dialog_ru.close()
+    i18n.set_language("system")
+
+
+def test_donate_suppressed_after_flag(qapp: QApplication, tmp_path: Path) -> None:
+    window, _clip, _project = _make_window(tmp_path, donate_thanked=True)
+    window.close()
+    assert window._donate_asked is False  # flag set → prompt skipped entirely
+
+
+def test_donate_url() -> None:
+    from steadycolor.app.donate import DONATE_URL
+
+    assert DONATE_URL == "https://steadytakes.payform.ru"

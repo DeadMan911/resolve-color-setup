@@ -34,6 +34,7 @@ from ..plan import ALREADY_CORRECT, ALREADY_SET, AutocolorRow
 from ..pool_write import PROJECT_ICS, ExecutionReport, PoolSession
 from . import about as about_mod
 from . import service
+from .donate import DonateDialog
 from .i18n import LANGUAGES, files_word, set_language, t
 from .inspector import MetadataInspector
 from .integrity import integrity_status
@@ -110,6 +111,9 @@ def _row_summary(rows: list[AutocolorRow]) -> str:
     return f"{len(rows)} {word}: {planned} {t('к записи')} · {already} {t('без изменений')} · {skipped} skip"
 
 
+_DONATE_HOLDER: list[DonateDialog] = []  # keeps non-modal donate dialogs alive after close
+
+
 class MainWindow(QWidget):
     """One-page window; ``run_async=False`` executes jobs inline (tests)."""
 
@@ -132,6 +136,7 @@ class MainWindow(QWidget):
         self._session: PoolSession | None = None
         self._rows: list[AutocolorRow] = []
         self._worker: FunctionWorker | None = None
+        self._donate_asked = False
         self._inspector: MetadataInspector | None = None
         self._busy = False
         self._compat_warnings = check_environment()
@@ -629,4 +634,16 @@ class MainWindow(QWidget):
         worker = self._worker
         if worker is not None and worker.isRunning():
             worker.wait(2000)
+        if not self._settings.donate_thanked and not self._donate_asked:
+            self._donate_asked = True
+            # Non-modal, no parent: the offer survives the main window close
+            # and never blocks (ported from SteadyCard D21).
+
+            def _mark_donated() -> None:
+                self._settings.donate_thanked = True
+                self._settings.save(self._settings_store)
+
+            dialog = DonateDialog(on_already=_mark_donated)
+            dialog.show()
+            _DONATE_HOLDER.append(dialog)
         super().closeEvent(event)

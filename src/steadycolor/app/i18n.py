@@ -74,6 +74,14 @@ _en: dict[str, str] = {
     "GUARD: {report.guard_error}": "GUARD: {report.guard_error}",
     "режим не RCM v2": "not in RCM v2 mode",
     "Язык интерфейса": "Interface language",
+    "Вам нравится SteadyColor?": "Enjoying SteadyColor?",
+    "Если он экономит вам время при расстановке ICS/IG — вы можете поддержать разработку.\n"
+    "Донаты помогают SteadyColor оставаться бесплатным и независимым.": (
+        "If it saves you time assigning ICS/IG, you can support its development.\n"
+        "Donations keep SteadyColor free and independent."
+    ),
+    "Отблагодарить 💛": "Donate 💛",
+    "Я уже поддержал — больше не показывать": "I already supported — don't show again",
     "Как в системе": "System default",
     # family hints (registry)
     "готов · NRT XML": "ready · NRT XML",
