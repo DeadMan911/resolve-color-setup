@@ -21,9 +21,9 @@ _VERSION = re.search(
 
 a = Analysis(
     ["steadycolor_app.py"],
-    pathex=["../src"],
+    pathex=[os.path.join(_ROOT, "src")],
     binaries=[],
-    datas=[("../src/steadycolor/resources/AppIcon.icns", "resources")],
+    datas=[(os.path.join(_ROOT, "src", "steadycolor", "resources", "AppIcon.icns"), "resources")],
     hiddenimports=[
         "PySide6.QtCore",
         "PySide6.QtGui",
@@ -100,7 +100,7 @@ coll = COLLECT(
 app = BUNDLE(
     coll,
     name="SteadyColor.app",
-    icon="../src/steadycolor/resources/AppIcon.icns",
+    icon=os.path.join(_ROOT, "src", "steadycolor", "resources", "AppIcon.icns"),
     bundle_identifier="com.steadycolor.resolve",
     info_plist={
         "CFBundleName": "SteadyColor",

@@ -112,13 +112,16 @@ def apply(
         enabled_families=enabled_families,
     )
     report = execute_plan(session, plan, apply=True)
-    if report.ok and report.ledger and ledger is not None:
+    if report.has_writes and ledger is not None:
         ledger.save(report.ledger_dicts())
     return report, rows
 
 
 def undo(session: PoolSession, ledger: LedgerStore) -> ExecutionReport:
-    rows = ledger.load()
+    try:
+        rows = ledger.load()
+    except (OSError, ValueError, AttributeError) as exc:
+        return ExecutionReport(applied=False, errors=[f"журнал записей повреждён: {exc}"])
     if not rows:
         return ExecutionReport(applied=False, errors=["журнал записей пуст"])
     return revert_ledger(session, rows)

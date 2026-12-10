@@ -12,6 +12,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import partial
+from threading import Event
 
 from .detect import Detection, detect
 from .mapping import HYBRID_WRITES, map_detection
@@ -34,7 +35,7 @@ ALREADY_CORRECT = "уже верно"
 # for video clips.  Resolve marks the type in GetClipProperty("Type")
 # ("Video" / "Timeline" / "Still" / "Audio"); the suffix check is the fallback
 # for API variants that omit the property.
-VIDEO_SUFFIXES = frozenset({".mp4", ".mov", ".mxf", ".braw", ".mxs"})
+VIDEO_SUFFIXES = frozenset({".mp4", ".mov", ".mxf", ".braw"})
 
 
 def video_clips(clips: Mapping[str, PoolClipHandle]) -> dict[str, PoolClipHandle]:
@@ -79,6 +80,7 @@ def build_autocolor_plan(
     only_empty: bool = True,
     enabled_families: frozenset[str] | None = None,
     detector=None,
+    cancel_event: Event | None = None,
 ) -> tuple[PoolWritePlan, list[AutocolorRow]]:
     """Plan Input Color Space writes for pool clips with known file paths.
 
@@ -94,6 +96,9 @@ def build_autocolor_plan(
     rows: list[AutocolorRow] = []
     skips: list[str] = []
     for name, clip in clips.items():
+        if cancel_event is not None and cancel_event.is_set():
+            skips.append("сканирование прервано пользователем")
+            break
         current = clip.get_property(ICS_PROPERTY)
         path = paths.get(name, "")
         if only_empty and current:

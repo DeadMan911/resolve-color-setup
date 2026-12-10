@@ -26,6 +26,11 @@ __all__ = ["main"]
 
 def main(argv: Sequence[str] | None = None) -> int:
     app = QApplication(list(argv) if argv is not None else sys.argv)
+    # D33 (port from SteadyCard): the application quits from the main
+    # window's close path (after the donation offer, when shown) — not
+    # automatically with its last window, which used to kill the offer
+    # before it could be read (Cmd+Q).
+    app.setQuitOnLastWindowClosed(False)
     app.setApplicationName("SteadyColor")
     app.setOrganizationName("SteadyColor")
     icon = _icon_path()

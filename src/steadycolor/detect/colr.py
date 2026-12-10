@@ -6,8 +6,9 @@ Apple QuickTime File Format — ``colr`` with ``nclc``/``nclx`` colour types):
 transfer / matrix codes.  Cameras and recorders writing these tags include
 Blackmagic Design .mov, Atomos recorders, iPhone ProRes and many others.
 
-**Not verified on a live sample yet** — the detector is spec-derived and its
-mappings deliberately never write: standard profiles are left alone, HDR/other
+Detector is spec-derived; its one write mapping (Rec.2020 SDR -> ``Rec.2020
+(Scene)``) is live-verified (iPhone HDR sample, 2026-12-08 — see
+``docs/version-matrix.md`` §5.1): standard profiles are left alone, HDR/other
 combinations produce an explicit skip reason stating the string is unverified.
 """
 

@@ -182,6 +182,7 @@ Python, macOS, PySide6 и установленный Resolve при старте
 | DJI Pocket 3 `DJI_..._D.MP4` | `djmd` protobuf `StreamMeta.color_mode` = 19 | D-Log M / D-Gamut | `Rec.709 (Scene)` | гибрид: ICS `DJI D-Gamut` ✅ (отдельный режим; readback нормализуется в `DJI D-Gamut/D-Log`, IG остаётся `Rec.709`) |
 | DJI Osmo Nano `DJI_20260207122722_0002_D.MP4` | `djmd` protobuf `color_mode` = 19 | D-Log M / D-Gamut | `Rec.709 (Scene)` | та же гибридная запись, что и Pocket 3 |
 | BRAW Pocket 4K `A047_...braw` | `moov/meta` слейт (`viewing_gamma`, `viewing_bmdgen`) | Film Gen 5 | ICS `Broadcast Film Gen 4`, IG `Film Gen 5` | не пишем: Resolve ставит поколение из этих же тегов |
+| iPhone HDR-образец | `colr` CICP (`nclx`): primaries BT.2020, transfer Rec.709 | Rec.2020 SDR | — | `Rec.2020 (Scene)` ✅ (hybrid-запись в отдельном режиме; write accepted, readback exact) |
 
 Два протокола записи ICS (живьём, Resolve 21.2.1):
 
@@ -199,7 +200,7 @@ Python, macOS, PySide6 и установленный Resolve при старте
   `Panasonic V-Gamut/V-Log`, `DJI D-Gamut/D-Log`,
   `Blackmagic Design Film Gen 5`, `Blackmagic Design Video Gen 5`.
 - **Принято (голый гамут, отдельный режим):** `DJI D-Gamut` (Pocket 3,
-  Osmo Nano), `Panasonic V-Gamut`, `Rec.709`.
+  Osmo Nano), `Panasonic V-Gamut`, `Rec.709`, `Rec.2020 (Scene)` (iPhone HDR-образец).
 - **Принято (write-probe, без файла-образца):** `DJI D-Gamut2/D-Log2`
   (IG → `DJI D-Log2`) — детект-образец D-Log2 ожидается.
 - **Отклонено (return `False`):** `DJI D-Gamut/D-Log M`, `DJI D-Log` (как ICS),

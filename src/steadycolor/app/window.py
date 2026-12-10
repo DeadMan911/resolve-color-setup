@@ -9,10 +9,13 @@ worker thread; the window never touches the pool directly except through
 from __future__ import annotations
 
 from collections.abc import Callable
+from threading import Event
+from typing import cast
 
-from PySide6.QtCore import QModelIndex, QSettings, Qt
+from PySide6.QtCore import QEvent, QModelIndex, QSettings, Qt
 from PySide6.QtGui import QCloseEvent, QColor
 from PySide6.QtWidgets import (
+    QApplication,
     QCheckBox,
     QComboBox,
     QFrame,
@@ -108,10 +111,19 @@ def _row_summary(rows: list[AutocolorRow]) -> str:
     already = sum(1 for row in rows if row.skip_reason in (ALREADY_SET, ALREADY_CORRECT))
     skipped = len(rows) - planned - already
     word = files_word(len(rows))
-    return f"{len(rows)} {word}: {planned} {t('к записи')} · {already} {t('без изменений')} · {skipped} skip"
+    return (
+        f"{len(rows)} {word}: {planned} {t('к записи')} · {already} "
+        f"{t('без изменений')} · {skipped} {t('пропуск')}"
+    )
 
 
 _DONATE_HOLDER: list[DonateDialog] = []  # keeps non-modal donate dialogs alive after close
+
+
+def _application() -> QApplication | None:
+    """The running QApplication with widget-level typing (D33)."""
+    instance = QApplication.instance()
+    return cast("QApplication", instance) if instance is not None else None
 
 
 class MainWindow(QWidget):
@@ -136,7 +148,14 @@ class MainWindow(QWidget):
         self._session: PoolSession | None = None
         self._rows: list[AutocolorRow] = []
         self._worker: FunctionWorker | None = None
+        self._cancel_event: Event | None = None
         self._donate_asked = False
+        self._donate_dialog: DonateDialog | None = None
+        # D33: intercept Cmd+Q / Quit so the donation offer can appear before
+        # the app actually exits (a plain closeEvent never fires there).
+        app_instance = QApplication.instance()
+        if app_instance is not None:
+            app_instance.installEventFilter(self)
         self._inspector: MetadataInspector | None = None
         self._busy = False
         self._compat_warnings = check_environment()
@@ -429,7 +448,9 @@ class MainWindow(QWidget):
             # Resolve since the last scan; a cached session would show stale
             # clips and "no file path" rows.
             session = self._session_factory()
-            return session, service.scan_pool(session, only_empty=only_empty, enabled_families=families)
+            return session, service.scan_pool(
+                session, only_empty=only_empty, enabled_families=families, cancel_event=self._cancel_event
+            )
 
         self._start_worker(job, self._scan_done, self._worker_failed)
 
@@ -444,17 +465,27 @@ class MainWindow(QWidget):
         def job() -> tuple[PoolSession, ExecutionReport, list[AutocolorRow]]:
             session = self._session_factory()  # fresh: project may have changed
             report, _planned = service.write_pool(
-                session, only_empty=only_empty, enabled_families=families, apply=apply
+                session,
+                only_empty=only_empty,
+                enabled_families=families,
+                apply=apply,
+                cancel_event=self._cancel_event,
             )
-            if apply and report.ok and report.ledger:
+            if apply and report.has_writes:
                 self._ledger.save(report.ledger_dicts())
-            rows = service.scan_pool(session, only_empty=only_empty, enabled_families=families)
+            rows = service.scan_pool(
+                session, only_empty=only_empty, enabled_families=families, cancel_event=self._cancel_event
+            )
             return session, report, rows
 
         self._start_worker(job, self._apply_done, self._worker_failed)
 
     def _on_undo(self) -> None:
-        ledger_rows = self._ledger.load()
+        try:
+            ledger_rows = self._ledger.load()
+        except (OSError, ValueError, AttributeError) as exc:
+            self._set_status(t("Журнал записей повреждён: {error}").format(error=exc))
+            return
         if not ledger_rows:
             self._set_status(t("Журнал пуст — откатывать нечего"))
             return
@@ -466,14 +497,17 @@ class MainWindow(QWidget):
             from ..pool_write import revert_ledger
 
             session = self._session_factory()  # fresh: project may have changed
-            report = revert_ledger(session, ledger_rows)
-            rows = service.scan_pool(session, only_empty=only_empty, enabled_families=families)
+            report = revert_ledger(session, ledger_rows, cancel_event=self._cancel_event)
+            rows = service.scan_pool(
+                session, only_empty=only_empty, enabled_families=families, cancel_event=self._cancel_event
+            )
             return session, report, rows
 
         self._start_worker(job, self._apply_done, self._worker_failed)
 
     # ---- worker plumbing --------------------------------------------------
     def _start_worker(self, job, on_done, on_error) -> None:
+        self._cancel_event = Event()
         if not self._run_async:
             try:
                 result = job()
@@ -490,6 +524,22 @@ class MainWindow(QWidget):
         worker.finished.connect(self._worker_finished)
         worker.start()
 
+    def _stop_worker(self) -> None:
+        """Cooperatively cancel the running job and wait for it to finish.
+
+        Destroying a window whose QThread (parented to it) still runs aborts
+        the process ("QThread: Destroyed while thread is still running");
+        jobs check the cancel event between clips/ops, so wait() returns as
+        soon as the current file/Resolve call completes.
+        """
+        worker = self._worker
+        if worker is None or not worker.isRunning():
+            return
+        if self._cancel_event is not None:
+            self._cancel_event.set()
+        worker.requestInterruption()
+        worker.wait()
+
     def _finish(self, callback, payload) -> None:
         self._set_busy(False)
         callback(payload)
@@ -500,7 +550,7 @@ class MainWindow(QWidget):
             worker.deleteLater()
 
     def _worker_failed(self, message: str) -> None:
-        self._set_status(t("Ошибка: {message}").format(message=message))
+        self._set_status(t("Ошибка: {message}").format(message=t(message)))
 
     # ---- results ----------------------------------------------------------
     def _scan_done(self, result: tuple[PoolSession, list[AutocolorRow]]) -> None:
@@ -519,14 +569,14 @@ class MainWindow(QWidget):
         self._fill_table(rows)
         self._update_context(session)
         if report.guard_error:
-            self._set_status(t("GUARD: {report.guard_error}").format(report=report))
+            self._set_status(f"GUARD: {t(report.guard_error)}")
         elif report.errors:
-            self._set_status(f"{report.summary()} · {report.errors[0]}")
+            self._set_status(f"{t(report.summary())} · {t(report.errors[0])}")
         else:
             note = ""
             if any(row.before == PROJECT_ICS for row in report.ledger):
                 note = t(" · откат не вернёт «Project» (Resolve его не пишет)")
-            self._set_status(f"{report.summary()} · {_row_summary(rows)}{note}")
+            self._set_status(f"{t(report.summary())} · {_row_summary(rows)}{note}")
         self._update_controls()
 
     # ---- rendering --------------------------------------------------------
@@ -585,7 +635,7 @@ class MainWindow(QWidget):
         return t("Готово · запись включена · «Применить» пишет ICS/IG (с журналом)")
 
     def _set_status(self, text: str) -> None:
-        tooltip = "\n".join(self._compat_warnings)
+        tooltip = "\n".join(t(warning) for warning in self._compat_warnings)
         self._status.setText(text)
         self._status.setToolTip(tooltip)
         self._chip.setToolTip(tooltip)
@@ -629,21 +679,52 @@ class MainWindow(QWidget):
         button.style().unpolish(button)
         button.style().polish(button)
 
+    # ---- donation offer on exit (D21 port, hardened like SteadyCard D33) --
+
+    def _should_offer_donate(self) -> bool:
+        return not self._settings.donate_thanked and not self._donate_asked
+
+    def _offer_donate(self) -> None:
+        """Show the non-modal offer (no parent: survives the main window).
+
+        In the real app (main() sets quitOnLastWindowClosed(False)) the app
+        quits only when the offer itself is closed — otherwise closing the
+        main window on Cmd+Q kills the offer before it can be read.
+        """
+        self._donate_asked = True
+
+        def _mark_donated() -> None:
+            self._settings.donate_thanked = True
+            self._settings.save(self._settings_store)
+
+        dialog = DonateDialog(on_already=_mark_donated)
+        app = _application()
+        if app is not None and not app.quitOnLastWindowClosed():
+            dialog.finished.connect(app.quit)
+        dialog.show()
+        dialog.raise_()
+        dialog.activateWindow()
+        _DONATE_HOLDER.append(dialog)
+        self._donate_dialog = dialog
+
+    def eventFilter(self, watched: object, event: QEvent) -> bool:  # noqa: ARG002 - Qt signature
+        # Cmd+Q / app quit never delivers a window closeEvent first — swallow
+        # the first Quit, show the offer, and let its «finished» quit for real.
+        if event.type() == QEvent.Type.Quit:
+            if self._worker is not None and self._worker.isRunning():
+                self._stop_worker()
+            if self._should_offer_donate():
+                self._offer_donate()
+                return True
+        return super().eventFilter(watched, event)  # type: ignore[arg-type]
+
     # ---- Qt ---------------------------------------------------------------
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Qt API
-        worker = self._worker
-        if worker is not None and worker.isRunning():
-            worker.wait(2000)
-        if not self._settings.donate_thanked and not self._donate_asked:
-            self._donate_asked = True
-            # Non-modal, no parent: the offer survives the main window close
-            # and never blocks (ported from SteadyCard D21).
-
-            def _mark_donated() -> None:
-                self._settings.donate_thanked = True
-                self._settings.save(self._settings_store)
-
-            dialog = DonateDialog(on_already=_mark_donated)
-            dialog.show()
-            _DONATE_HOLDER.append(dialog)
+        self._stop_worker()
+        offered = self._should_offer_donate()
+        if offered:
+            self._offer_donate()
         super().closeEvent(event)
+        app = _application()
+        if not offered and app is not None and not app.quitOnLastWindowClosed():
+            app.quit()

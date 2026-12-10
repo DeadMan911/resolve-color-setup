@@ -179,9 +179,8 @@ def _djmd_sample(path: Path) -> bytes:
                 sizes = [default_size] * count
             else:
                 body = sizes_raw[12:]
-                sizes = [
-                    struct.unpack(">I", body[i : i + 4])[0] for i in range(0, min(len(body), 4 * count), 4)
-                ]
+                full = min(len(body) // 4, count)
+                sizes = [struct.unpack(">I", body[i * 4 : i * 4 + 4])[0] for i in range(full)]
             offsets: list[int] = []
             for tag, width in ((b"co64", 8), (b"stco", 4)):
                 chunk_offsets = children.get(tag)

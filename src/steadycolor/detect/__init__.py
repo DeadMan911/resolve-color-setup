@@ -19,7 +19,7 @@ from typing import Final, Protocol
 
 from .registry import FAMILIES
 
-__all__ = ["Detection", "Detector", "REGISTRY", "detect", "register", "registry"]
+__all__ = ["Detection", "Detector", "detect", "register", "registry"]
 
 
 @dataclass(frozen=True)
@@ -82,7 +82,7 @@ def detect(
     for det in active:
         try:
             result = det.detect(p)
-        except OSError:
+        except Exception:  # noqa: BLE001 - one broken file/detector must not kill the scan
             continue
         if result.detected:
             return result
@@ -95,5 +95,3 @@ from . import panasonic as _panasonic  # noqa: E402,F401,I001  isort: skip
 from . import dji as _dji  # noqa: E402,F401,I001  isort: skip
 from . import bmd as _bmd  # noqa: E402,F401,I001  isort: skip
 from . import colr as _colr  # noqa: E402,F401,I001  isort: skip (generic fallback, last)
-
-REGISTRY = registry

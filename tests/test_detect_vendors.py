@@ -126,6 +126,24 @@ def test_dji_djmd_protobuf_color_mode(tmp_path: Path) -> None:
     assert (det.gamma, det.primaries, det.source) == ("d-log-m", "d-gamut", "dji-djmd")
 
 
+def test_dji_truncated_stsz_table_is_ignored(tmp_path: Path) -> None:
+    sample = _djmd_sample(19)
+    stsd_entry = _box(b"djmd", b"\x00" * 6 + b"\x00\x01" + b"\x00" * 70)
+    stsd = _box(b"stsd", b"\x00" * 4 + struct.pack(">I", 1) + stsd_entry)
+    # Declares 3 samples but carries only 2 bytes of the size table.
+    stsz = _box(b"stsz", b"\x00" * 4 + struct.pack(">II", 0, 3) + b"\x00\x00")
+    ftyp = _box(b"ftyp", b"isom")
+    mdat = _box(b"mdat", sample)
+    stco = _box(b"stco", b"\x00" * 4 + struct.pack(">II", 1, len(ftyp) + 8))
+    stbl = _box(b"stbl", stsd + stsz + stco)
+    trak = _box(b"trak", _box(b"mdia", _box(b"minf", stbl)))
+    path = tmp_path / "truncated.MP4"
+    path.write_bytes(ftyp + mdat + _box(b"moov", trak))
+
+    assert DjiDetector().detect(path).detected is False
+    assert detect(path, enabled_families=frozenset({"dji"})).detected is False
+
+
 def test_dji_plain_mp4_is_not_detected(tmp_path: Path) -> None:
     path = tmp_path / "plain.mp4"
     path.write_bytes(_box(b"ftyp", b"isom") + _box(b"mdat", b"\x01" * 16))

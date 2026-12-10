@@ -14,6 +14,24 @@ versions match GitHub releases (tags). Every release updates this file.
 - DMG с подписью Developer ID + нотаризация (сейчас ad-hoc)
 - Windows-порт
 
+## [0.2.7-dev] — 2026-12-10
+
+### RU
+- **Окно доната при Cmd+Q** (D33): перехват Quit-события приложения + `setQuitOnLastWindowClosed(False)` — при завершении через Cmd+Q/меню приглашение теперь успевает показаться и дождаться ответа (в v0.2.6-dev оно умирало вместе с выходом).
+- **Журнал откатывается при частичной записи**: ledger сохраняется, если записана хотя бы одна операция, — даже когда часть клипов отклонена Resolve или режим `separateColorSpaceAndGamma` не восстановился (раньше успешные записи оставались без undo).
+- **Undo проверяет project-guard**: откат в проект без RCM v2 / с auto color management теперь отказывается, как и запись; битый JSON журнала не роняет GUI/CLI, а сообщает честную ошибку.
+- **Устойчивость**: один битый файл (усечённая таблица `stsz` у DJI и т.п.) больше не роняет всё сканирование; закрытие окна при работающем задании отменяет его и дожидается завершения вместо аварийного `SIGABRT` на выходе.
+- **EN-интерфейс**: переведены статус после записи, GUARD-сообщения, ошибки подключения к Resolve и предупреждения совместимости (раньше в EN-режиме там оставался русский).
+- **Доки**: описание colr/CICP приведено в соответствие с кодом (`Rec.2020 (Scene)` пишется и проверено живьём на iPhone HDR-образце); `tools/sync_core.py --check` больше не падает трейсбеком на исчезнувших файлах канона.
+
+### EN
+- **Donation prompt on Cmd+Q** (D33): the app Quit event is intercepted and `quitOnLastWindowClosed` is off — on Cmd+Q/menu quit the offer now survives long enough to be answered (in v0.2.6-dev it died with the quit).
+- **Ledger survives partial writes**: the undo ledger is saved whenever at least one operation succeeded — even if some clips were rejected or the `separateColorSpaceAndGamma` mode was not restored (previously successful writes had no undo).
+- **Undo checks the project guard**: undo into a non-RCM-v2 / auto-color-management project is refused like a write; a corrupted ledger file now yields an honest error instead of crashing GUI/CLI.
+- **Robustness**: one malformed file (e.g. a truncated DJI `stsz` table) no longer aborts the whole scan; closing the window during a running job cancels it cooperatively and waits instead of aborting the process on exit.
+- **EN UI**: apply status, GUARD messages, Resolve connection errors and compatibility warnings are translated now (they used to leak Russian in EN mode).
+- **Docs**: colr/CICP description aligned with the code (`Rec.2020 (Scene)` is written and verified live on an iPhone HDR sample); `tools/sync_core.py --check` no longer tracebacks on canonical files that moved upstream.
+
 ## [0.2.6-dev] — 2026-12-10
 
 ### RU

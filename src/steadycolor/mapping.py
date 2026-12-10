@@ -3,7 +3,7 @@
 Only pairs proven on real files *and* accepted by a live Resolve (set + read
 back through the ``separateColorSpaceAndGamma`` 1→0→1 switch) live here;
 everything else is skipped with a reason.  Live verification matrix:
-docs/version-matrix.md §5.
+docs/version-matrix.md §5.1.
 
 Extending = one row + a test with a sample and a live probe.
 """

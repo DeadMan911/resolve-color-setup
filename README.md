@@ -1,6 +1,6 @@
 # SteadyColor for Resolve
 
-[![version](https://img.shields.io/badge/version-0.2.5--dev-blue)]()
+[![version](https://img.shields.io/badge/version-0.2.7--dev-blue)]()
 [![platform](https://img.shields.io/badge/platform-macOS%2015%2B%20Apple%20Silicon-black)]()
 [![resolve](https://img.shields.io/badge/DaVinci%20Resolve-19.1%2B%20Studio-9c0)]()
 [![changelog](https://img.shields.io/badge/changelog-CHANGELOG.md-7eaaeb)](CHANGELOG.md)
@@ -33,7 +33,7 @@ guessing, no filename hacks. PySide6 GUI + CLI, ledger with undo.
 | Panasonic | P2 `ClipMain` XML | `Panasonic V-Gamut/V-Log` | ✅ проверено живьём (GH7) |
 | DJI | mp4 keys + `djmd` protobuf | `DJI D-Gamut/D-Log`, гибрид `DJI D-Gamut` для D-Log M | ✅ проверено живьём (Pocket 3/4P, Osmo Nano) |
 | Blackmagic RAW | слейт в `moov/meta` | не пишем — Resolve ставит поколение сам | ✅ проверено живьём |
-| colr/CICP | ISO 23001-8 + QuickTime `colr` (`nclc`/`nclx`) | только детект — всё, кроме Rec.709, идёт в skip | ⚠️ **не протестировано на живом файле** (по официальной спецификации) |
+| colr/CICP | ISO 23001-8 + QuickTime `colr` (`nclc`/`nclx`) | `Rec.2020 (Scene)` для Rec.2020 SDR; прочие пары — skip с причиной | ✅ **проверено живьём** (iPhone HDR-образец, 2026-12-08) |
 
 Canon / Fujifilm — ждут живых образцов (T2, выключены в GUI).
 

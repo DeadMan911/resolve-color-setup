@@ -24,6 +24,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
+from threading import Event
 from typing import Any, Final, Protocol
 
 from . import bridge
@@ -294,6 +295,12 @@ class ExecutionReport:
     def ok(self) -> bool:
         return self.guard_error is None and not self.errors
 
+    @property
+    def has_writes(self) -> bool:
+        """True when at least one op really executed — its ledger must persist
+        even if other ops failed (partial success / mode-restore refusal)."""
+        return self.applied and any(row.ok for row in self.ledger)
+
     def summary(self) -> str:
         done = sum(1 for row in self.ledger if row.ok)
         mode = "записано" if self.applied else "dry-run"
@@ -348,7 +355,13 @@ def _apply_op(session: PoolSession, op: PoolOp, ledger: list[LedgerRow], errors:
         errors.append(f"{op.clip}: {exc}")
 
 
-def execute_plan(session: PoolSession, plan: PoolWritePlan, *, apply: bool) -> ExecutionReport:
+def _is_cancelled(cancel_event: Event | None) -> bool:
+    return cancel_event is not None and cancel_event.is_set()
+
+
+def execute_plan(
+    session: PoolSession, plan: PoolWritePlan, *, apply: bool, cancel_event: Event | None = None
+) -> ExecutionReport:
     """Dry-run (apply=False) or execute with ledger; ICS ops use mode-switch."""
     if plan.blockers:
         return ExecutionReport(applied=False, errors=list(plan.blockers))
@@ -375,11 +388,15 @@ def execute_plan(session: PoolSession, plan: PoolWritePlan, *, apply: bool) -> E
     plain = [op for op in plan.ops if not isinstance(op, OpSetInputColorSpace)]
     pair_ics = [op for op in plan.ops if isinstance(op, OpSetInputColorSpace) and "/" in op.value]
     hybrid_ics = [op for op in plan.ops if isinstance(op, OpSetInputColorSpace) and "/" not in op.value]
+    cancelled = False
     for op in plain:
+        if _is_cancelled(cancel_event):
+            cancelled = True
+            break
         _apply_op(session, op, report.ledger, report.errors)
 
     original = session._separate_mode()
-    if pair_ics:
+    if pair_ics and not cancelled:
         switched = False
         try:
             if original == "1":
@@ -388,6 +405,9 @@ def execute_plan(session: PoolSession, plan: PoolWritePlan, *, apply: bool) -> E
                     report.errors.append("не удалось переключить separateColorSpaceAndGamma")
             if original != "1" or switched:
                 for ics_op in pair_ics:
+                    if _is_cancelled(cancel_event):
+                        cancelled = True
+                        break
                     _apply_op(session, ics_op, report.ledger, report.errors)
         finally:
             if original == "1" and switched:
@@ -397,7 +417,7 @@ def execute_plan(session: PoolSession, plan: PoolWritePlan, *, apply: bool) -> E
                         "ВНИМАНИЕ: separateColorSpaceAndGamma остался в режиме 0 — "
                         "верните вручную в Project Settings."
                     )
-    if hybrid_ics:
+    if hybrid_ics and not cancelled:
         # Hybrid (gamut-only) ICS writes are accepted only in separate
         # mode; Resolve normalizes the readback to the pair name and
         # leaves Input Gamma untouched.
@@ -409,6 +429,9 @@ def execute_plan(session: PoolSession, plan: PoolWritePlan, *, apply: bool) -> E
                     report.errors.append("не удалось включить separateColorSpaceAndGamma")
             if original != "0" or switched:
                 for ics_op in hybrid_ics:
+                    if _is_cancelled(cancel_event):
+                        cancelled = True
+                        break
                     before = (
                         session.clips[ics_op.clip].get_property(ICS_PROPERTY)
                         if ics_op.clip in session.clips
@@ -426,6 +449,8 @@ def execute_plan(session: PoolSession, plan: PoolWritePlan, *, apply: bool) -> E
                         "ВНИМАНИЕ: separateColorSpaceAndGamma остался в режиме 1 — "
                         "верните вручную в Project Settings."
                     )
+    if cancelled:
+        report.errors.append("запись прервана пользователем")
     return report
 
 
@@ -450,11 +475,20 @@ def _apply_hybrid_ics(
 # ---- revert --------------------------------------------------------------
 
 
-def revert_ledger(session: PoolSession, ledger: Iterable[Mapping[str, Any]]) -> ExecutionReport:
+def revert_ledger(
+    session: PoolSession, ledger: Iterable[Mapping[str, Any]], *, cancel_event: Event | None = None
+) -> ExecutionReport:
     """Best-effort undo of an executed ledger (reverse order)."""
+    try:
+        session.assert_guard()
+    except PoolWriteGuardError as exc:
+        return ExecutionReport(applied=False, guard_error=str(exc))
     report = ExecutionReport(applied=True)
     rows = [row for row in ledger if row.get("ok")]
     for row in reversed(rows):
+        if _is_cancelled(cancel_event):
+            report.errors.append("откат прерван пользователем")
+            break
         clip = session.clips.get(str(row["clip"]))
         if clip is None:
             report.errors.append(f"{row['clip']}: клип недоступен для отката")

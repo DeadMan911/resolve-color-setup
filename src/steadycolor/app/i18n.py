@@ -146,12 +146,87 @@ _en: dict[str, str] = {
     "не удалось переключить separateColorSpaceAndGamma": "failed to switch separateColorSpaceAndGamma",
     "не удалось включить separateColorSpaceAndGamma": "failed to enable separateColorSpaceAndGamma",
     "ВНИМАНИЕ: separateColorSpaceAndGamma остался в режиме 0 — верните вручную в Project Settings.": "WARNING: separateColorSpaceAndGamma left at 0 — restore it manually in Project Settings.",
+    "ВНИМАНИЕ: separateColorSpaceAndGamma остался в режиме 1 — верните вручную в Project Settings.": "WARNING: separateColorSpaceAndGamma left at 1 — restore it manually in Project Settings.",
+    "Авто-запись в медиапул разрешена только для проекта DaVinci YRGB Color Managed v2 с выключенным auto color management (проверено живьём 2026-12-08).": "Writing to the media pool is allowed only for a DaVinci YRGB Color Managed v2 project with auto color management off (verified live on 2026-12-08).",
+    "поиск профиля выключен (нет активных семейств)": "profile search is off (no active families)",
+    "пропуск": "skip",
+    "Мбит/с": "Mbit/s",
+    "Доступен после подтверждения на реальном файле.": "Available after detection is proven on a real file.",
+    "Журнал записей повреждён: {error}": "Ledger is corrupted: {error}",
+    "запись прервана пользователем": "write cancelled by user",
+    "откат прерван пользователем": "undo cancelled by user",
+    "сканирование прервано пользователем": "scan cancelled by user",
+    # bridge errors (shown through the status bar)
+    "Не найден модуль DaVinciResolveScript. Установите DaVinci Resolve Studio или задайте RESOLVE_SCRIPT_API / RESOLVE_SCRIPT_LIB.": "DaVinciResolveScript module not found. Install DaVinci Resolve Studio or set RESOLVE_SCRIPT_API / RESOLVE_SCRIPT_LIB.",
+    "Не удалось подключиться к DaVinci Resolve. Запустите Resolve и повторите.": "Could not connect to DaVinci Resolve. Start Resolve and retry.",
+    "DaVinci Resolve не запущен (или внешний scripting недоступен). Запустите Resolve и повторите.": "DaVinci Resolve is not running (or external scripting is unavailable). Start Resolve and retry.",
+    "DaVinci Resolve Free: внешний scripting доступен только в Studio.": "DaVinci Resolve Free: external scripting is available in Studio only.",
+    "В Resolve нет открытого проекта. Откройте проект и повторите.": "No project is open in Resolve. Open a project and retry.",
+    # compat warnings (status-bar tooltip)
+    "PySide6 не установлен: GUI-зависимость недоступна": "PySide6 is not installed: GUI dependency unavailable",
 }
 
 
 # Domain strings composed at runtime: translate the fixed head, keep the
 # dynamic tail (vendor names, op names, counts).
 _RULES: tuple[tuple[re.Pattern[str], Any], ...] = (
+    (
+        re.compile(r"^(.+): клип не найден в медиапуле$"),
+        lambda m: f"{m.group(1)}: clip not found in media pool",
+    ),
+    (
+        re.compile(r"^(.+): откат ICS не выполнен — переключение режима не удалось$"),
+        lambda m: f"{m.group(1)}: ICS undo failed — mode switch failed",
+    ),
+    (
+        re.compile(r"^(.+): откат ICS не выполнен — запись не удалась$"),
+        lambda m: f"{m.group(1)}: ICS undo failed — the write failed",
+    ),
+    (
+        re.compile(
+            r"^(.+): исходное значение «Project» вернуть нельзя — Resolve не принимает запись «Project» "
+            r"\(проверено \d{4}-\d{2}-\d{2}\); верните вручную: клип должен снова наследовать настройки проекта$"
+        ),
+        lambda m: (
+            f"{m.group(1)}: the original value «Project» cannot be restored — "
+            "Resolve rejects writing «Project»; restore it manually: the clip must inherit project settings again"
+        ),
+    ),
+    (
+        re.compile(r"^(.+): удалённый маркер не восстанавливается$"),
+        lambda m: f"{m.group(1)}: deleted marker cannot be restored",
+    ),
+    (
+        re.compile(r"^(.+): неизвестная операция отката (.+)$"),
+        lambda m: f"{m.group(1)}: unknown undo operation {m.group(2)}",
+    ),
+    (
+        re.compile(r"^неизвестная операция: (.+)$"),
+        lambda m: f"unknown operation: {m.group(1)}",
+    ),
+    (
+        re.compile(r"^Python (.+): нужен (\d+)\.(\d+)\+, младше (\d+)\.(\d+)$"),
+        lambda m: (
+            f"Python {m.group(1)}: requires {m.group(2)}.{m.group(3)}+, older than {m.group(4)}.{m.group(5)}"
+        ),
+    ),
+    (
+        re.compile(r"^macOS (.+): PySide6/Qt 6\.12 требует macOS (\d+)\.(\d+)\+$"),
+        lambda m: f"macOS {m.group(1)}: PySide6/Qt 6.12 requires macOS {m.group(2)}.{m.group(3)}+",
+    ),
+    (
+        re.compile(r"^PySide6 (.+): проверена линия (\d+)\.(\d+)\.x$"),
+        lambda m: f"PySide6 {m.group(1)}: tested line is {m.group(2)}.{m.group(3)}.x",
+    ),
+    (
+        re.compile(
+            r"^DaVinci Resolve (.+): нужен (\d+)\.(\d+)\+ \(Scripting API и separateColorSpaceAndGamma\)$"
+        ),
+        lambda m: (
+            f"DaVinci Resolve {m.group(1)}: requires {m.group(2)}.{m.group(3)}+ "
+            "(Scripting API and separateColorSpaceAndGamma)"
+        ),
+    ),
     (
         re.compile(r"^BRAW: Resolve сам применяет «(.+)» из метаданных — запись ICS не нужна$"),
         lambda m: f"BRAW: Resolve applies «{m.group(1)}» from metadata itself — no ICS write needed",
@@ -203,7 +278,7 @@ _RULES: tuple[tuple[re.Pattern[str], Any], ...] = (
         lambda m: f"{m.group(1)}: undo to an empty value is not confirmed by the API",
     ),
     (
-        re.compile(r"^неизвестная пара gamma=(.+), primaries=(.+)$"),
+        re.compile(r"^неизвестная пара gamma=(.+) primaries=(.+)$"),
         lambda m: f"unknown pair gamma={m.group(1)}, primaries={m.group(2)}",
     ),
     (

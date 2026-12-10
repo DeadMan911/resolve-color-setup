@@ -5,7 +5,7 @@ Usage:
 
 Copies ``resolve_pool_write.py`` and ``sony_nrt.py`` into this project with a
 provenance header (source commit), or with ``--check`` only reports whether the
-bodies drifted (exit 1 on drift).  Divergences must be recorded in
+bodies drifted (exit 1 on drift/missing source, 2 on unusable source).  Divergences must be recorded in
 docs/ARCHITECTURE.md §6.
 """
 
@@ -54,10 +54,19 @@ def main() -> int:
     if not (src_root / "src" / "gimbal_stability").exists():
         print(f"источник не найден: {src_root}", file=sys.stderr)
         return 2
-    commit = _head_commit(src_root)
+    try:
+        commit = _head_commit(src_root)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        print(f"источник не является git-репозиторием: {src_root} ({exc})", file=sys.stderr)
+        return 2
     drift = 0
     for rel_src, rel_dst in TARGETS.items():
-        src_text = (src_root / rel_src).read_text(encoding="utf-8")
+        src_path = src_root / rel_src
+        if not src_path.exists():
+            print(f"MISSING-SRC {rel_src} — canonical file gone (upstream refactor?)", file=sys.stderr)
+            drift += 1
+            continue
+        src_text = src_path.read_text(encoding="utf-8")
         dst_path = ROOT / rel_dst
         if not dst_path.exists():
             print(f"MISSING {rel_dst}")

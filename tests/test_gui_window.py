@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import struct
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -17,6 +18,7 @@ from PySide6.QtWidgets import (  # noqa: F401
     QTableWidget,
 )
 
+from steadycolor.app import service
 from steadycolor.app.settings import GuiSettings
 from steadycolor.app.window import MainWindow
 from steadycolor.cli import LedgerStore
@@ -297,19 +299,30 @@ def test_tampered_bundle_blocks_writes(qapp: QApplication, tmp_path: Path, monke
 
 
 def test_donate_dialog_flow(qapp: QApplication, tmp_path: Path) -> None:
-    """D21-port: donation prompt on close, follows app language, suppressed
-    after «I already supported» (honor system)."""
-    import steadycolor.app.window as window_mod
+    """D21/D33-port: donation prompt on close and on Cmd+Q (Quit event),
+    follows app language, suppressed after «I already supported»."""
     from steadycolor.app import i18n
     from steadycolor.app.donate import DonateDialog
 
-    holder_before = len(window_mod._DONATE_HOLDER)
     window, _clip, _project = _make_window(tmp_path, language="en")
     assert not window._settings.donate_thanked
     window.close()
     assert window._donate_asked is True
     assert window._settings.donate_thanked is False  # honor system, not yet
-    assert len(window_mod._DONATE_HOLDER) == holder_before + 1  # non-modal survives close
+    # D33: the offer is a real visible top-level window after the close
+    assert window._donate_dialog is not None and window._donate_dialog.isVisible()
+    window._donate_dialog.close()
+    # D33: Cmd+Q (Quit event, no closeEvent) is swallowed once for the
+    # offer; the next Quit passes through so the app can actually exit
+    from PySide6.QtCore import QEvent
+
+    window2, _clip2, _project2 = _make_window(tmp_path, language="ru")
+    assert window2.eventFilter(qapp, QEvent(QEvent.Type.Quit)) is True
+    assert window2._donate_asked is True
+    assert window2.eventFilter(qapp, QEvent(QEvent.Type.Quit)) is False
+    assert window2._donate_dialog is not None
+    window2._donate_dialog.close()
+    window2.close()
 
     i18n.set_language("en")
     captured: list[bool] = []
@@ -347,3 +360,38 @@ def test_donate_url() -> None:
     from steadycolor.app.donate import DONATE_URL
 
     assert DONATE_URL == "https://steadytakes.payform.ru"
+
+
+def test_close_with_running_worker_cancels_instead_of_aborting(
+    qapp: QApplication, tmp_path: Path, monkeypatch
+) -> None:
+    def slow_until_cancelled(session, **kwargs):  # noqa: ANN001 - fake service signature
+        event = kwargs["cancel_event"]
+        while not event.is_set():
+            time.sleep(0.005)
+        return []
+
+    monkeypatch.setattr(service, "scan_pool", slow_until_cancelled)
+    clip = FakeClip("a.mp4")
+    clip.properties["File Path"] = str(_sony_mp4(tmp_path / "a.mp4"))
+    session = PoolSession(clips={"a.mp4": clip}, project=FakeProject())
+    window = MainWindow(
+        session_factory=lambda: session,
+        ledger=LedgerStore(tmp_path / "ledger"),
+        settings=GuiSettings(donate_thanked=True),
+        settings_store=_store(tmp_path),
+        run_async=True,
+    )
+    window.show()
+    qapp.processEvents()
+    window._on_scan()
+    deadline = time.monotonic() + 5
+    while (window._worker is None or not window._worker.isRunning()) and time.monotonic() < deadline:
+        qapp.processEvents()
+        time.sleep(0.005)
+    assert window._worker is not None and window._worker.isRunning()
+    started = time.monotonic()
+    window.close()  # must cancel + join the worker, not abort with a running QThread child
+    assert time.monotonic() - started < 5
+    qapp.processEvents()
+    assert window._worker is None or not window._worker.isRunning()

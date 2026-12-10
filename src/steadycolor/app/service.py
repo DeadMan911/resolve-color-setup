@@ -7,6 +7,7 @@ window and the tests share exactly one code path.  No Qt here.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from threading import Event
 
 from ..plan import AutocolorRow, build_autocolor_plan
 from ..plan import video_clips as plan_video_clips
@@ -33,6 +34,7 @@ def scan_pool(
     *,
     only_empty: bool = True,
     enabled_families: frozenset[str] | None = None,
+    cancel_event: Event | None = None,
 ) -> list[AutocolorRow]:
     """Build the dry-run preview rows without touching Resolve (video only)."""
     _plan, rows = build_autocolor_plan(
@@ -40,6 +42,7 @@ def scan_pool(
         clip_paths(session),
         only_empty=only_empty,
         enabled_families=enabled_families,
+        cancel_event=cancel_event,
     )
     return rows
 
@@ -50,6 +53,7 @@ def write_pool(
     only_empty: bool = True,
     enabled_families: frozenset[str] | None = None,
     apply: bool,
+    cancel_event: Event | None = None,
 ) -> tuple[ExecutionReport, list[AutocolorRow]]:
     """Dry-run (``apply=False``) or execute the plan; rows reflect the plan."""
     plan, rows = build_autocolor_plan(
@@ -57,8 +61,9 @@ def write_pool(
         clip_paths(session),
         only_empty=only_empty,
         enabled_families=enabled_families,
+        cancel_event=cancel_event,
     )
-    report = execute_plan(session, plan, apply=apply)
+    report = execute_plan(session, plan, apply=apply, cancel_event=cancel_event)
     return report, rows
 
 

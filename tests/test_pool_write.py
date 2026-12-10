@@ -9,6 +9,7 @@ import pytest
 
 from steadycolor.pool_write import (
     GUARDED_COLOR_SCIENCE,
+    ICS_PROPERTY,
     OpAddMarker,
     OpClearColor,
     OpSetColor,
@@ -326,3 +327,30 @@ def test_hybrid_ics_write_failure_is_loud() -> None:
     )
     assert not report.ok
     assert any("гибридную запись" in e for e in report.errors)
+
+
+def test_partial_success_reports_has_writes() -> None:
+    """One rejected write must not discard the ledger of the successful ones."""
+    good = MockClip("good.mp4")
+    bad = FailingWriteClip("bad.mp4")
+    plan = build_plan(
+        [
+            OpSetInputColorSpace("good.mp4", "S-Gamut3.Cine/S-Log3"),
+            OpSetInputColorSpace("bad.mp4", "S-Gamut3.Cine/S-Log3"),
+        ]
+    )
+    report = execute_plan(_session(good, bad, project=MockProject()), plan, apply=True)
+    assert report.ok is False
+    assert report.has_writes is True
+    assert good.properties[ICS_PROPERTY] == "S-Gamut3.Cine/S-Log3"
+    assert ICS_PROPERTY not in bad.properties
+
+
+def test_revert_refuses_non_guarded_project() -> None:
+    clip = MockClip("a.mp4", properties={ICS_PROPERTY: "S-Gamut3.Cine/S-Log3"})
+    project = MockProject()
+    project.settings["colorScienceMode"] = "aces"
+    report = revert_ledger(_session(clip, project=project), _ics_ledger("a.mp4", "", "S-Gamut3.Cine/S-Log3"))
+    assert report.applied is False
+    assert report.guard_error
+    assert clip.calls == []
