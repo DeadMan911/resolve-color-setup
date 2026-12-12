@@ -182,6 +182,50 @@ def test_cli_preview_apply_undo(tmp_path: Path) -> None:
     assert project.settings["separateColorSpaceAndGamma"] == "1"
 
 
+def test_ledger_save_merges_preserving_earliest_before(tmp_path: Path) -> None:
+    """A later apply must not erase earlier undo trails (live failure
+    2026-12-12): per (clip, op) the earliest before wins, after follows
+    the latest successful write."""
+    store = cli.LedgerStore(tmp_path / "ledger")
+    store.save(
+        [
+            {
+                "clip": "a.mp4",
+                "op": "input_color_space",
+                "before": "Rec.709 (Scene)",
+                "after": "DJI D-Gamut",
+                "ok": True,
+                "detail": "hybrid: separate-mode write",
+            }
+        ]
+    )
+    store.save(
+        [
+            {
+                "clip": "a.mp4",
+                "op": "input_color_space",
+                "before": "DJI D-Gamut/D-Log",
+                "after": "Rec.709 (Scene)",
+                "ok": True,
+                "detail": "",
+            },
+            {
+                "clip": "b.mp4",
+                "op": "input_color_space",
+                "before": "Project",
+                "after": "S-Gamut3.Cine/S-Log3",
+                "ok": True,
+                "detail": "",
+            },
+        ]
+    )
+    rows = {r["clip"]: r for r in store.load()}
+    assert rows["a.mp4"]["before"] == "Rec.709 (Scene)"
+    assert rows["a.mp4"]["after"] == "Rec.709 (Scene)"
+    assert rows["b.mp4"]["before"] == "Project"
+    assert rows["b.mp4"]["after"] == "S-Gamut3.Cine/S-Log3"
+
+
 def test_cli_main_scan(tmp_path: Path, capsys) -> None:
     sony_mp4(tmp_path / "a.mp4")
     code = cli.main(["scan", str(tmp_path)])
@@ -233,48 +277,10 @@ def _djmd_mp4(path: Path, mode: int) -> Path:
     return path
 
 
-def test_dlogm_fresh_clip_plans_rec709_write(tmp_path: Path) -> None:
+def test_dlogm_fresh_clip_is_already_correct(tmp_path: Path) -> None:
+    """Fresh imports already carry the combined preset: nothing to write."""
     _djmd_mp4(tmp_path / "nano.mp4", 19)  # 19 = D-Log M
     clip = MockClip("nano.mp4", properties={ICS_PROPERTY: "Rec.709 (Scene)", "Input Gamma": "Rec.709"})
-    plan, rows = build_autocolor_plan(
-        {"nano.mp4": clip}, {"nano.mp4": str(tmp_path / "nano.mp4")}, only_empty=False
-    )
-    ops = [op for op in plan.ops if isinstance(op, OpSetInputColorSpace)]
-    # Corrected 2026-12-12: bare Rec.709 (separate-mode write), not the former
-    # hybrid "DJI D-Gamut" whose readback normalizes to the D-Log pair.
-    assert len(ops) == 1 and ops[0].value == "Rec.709"
-
-
-def test_dlogm_old_hybrid_state_plans_rec709_correction(tmp_path: Path) -> None:
-    """Clip already written by the old hybrid (pair name, IG Rec.709) must get
-    the Rec.709 correction write — it is not the new target."""
-    _djmd_mp4(tmp_path / "nano.mp4", 19)
-    clip = MockClip("nano.mp4", properties={ICS_PROPERTY: "DJI D-Gamut/D-Log", "Input Gamma": "Rec.709"})
-    plan, rows = build_autocolor_plan(
-        {"nano.mp4": clip}, {"nano.mp4": str(tmp_path / "nano.mp4")}, only_empty=False
-    )
-    ops = [op for op in plan.ops if isinstance(op, OpSetInputColorSpace)]
-    assert len(ops) == 1 and ops[0].value == "Rec.709"
-    assert rows[0].planned == "Rec.709" and rows[0].skip_reason is None
-
-
-def test_dlogm_normalized_pair_with_wrong_gamma_is_skipped(tmp_path: Path) -> None:
-    """D-Log pair state with IG=DJI D-Log: the bare Rec.709 write would leave
-    the wrong gamma untouched (standalone gamma writes are refused), so the
-    row is an honest manual-action skip, never a doomed write."""
-    _djmd_mp4(tmp_path / "nano.mp4", 19)
-    clip = MockClip("nano.mp4", properties={ICS_PROPERTY: "DJI D-Gamut/D-Log", "Input Gamma": "DJI D-Log"})
-    plan, rows = build_autocolor_plan(
-        {"nano.mp4": clip}, {"nano.mp4": str(tmp_path / "nano.mp4")}, only_empty=False
-    )
-    assert plan.ops == []
-    assert "гамма отдельно через API не пишется" in (rows[0].skip_reason or "")
-
-
-def test_dlogm_exact_rec709_readback_is_already_correct(tmp_path: Path) -> None:
-    """If Resolve reads back the bare write verbatim, re-running is idempotent."""
-    _djmd_mp4(tmp_path / "nano.mp4", 19)
-    clip = MockClip("nano.mp4", properties={ICS_PROPERTY: "Rec.709", "Input Gamma": "Rec.709"})
     plan, rows = build_autocolor_plan(
         {"nano.mp4": clip}, {"nano.mp4": str(tmp_path / "nano.mp4")}, only_empty=False
     )
@@ -282,15 +288,42 @@ def test_dlogm_exact_rec709_readback_is_already_correct(tmp_path: Path) -> None:
     assert rows[0].skip_reason == "уже верно"
 
 
-def test_dlogm_exact_rec709_with_wrong_gamma_is_skipped(tmp_path: Path) -> None:
-    """Exact ICS match must not mask a wrong Input Gamma on a bare target."""
+def test_dlogm_old_hybrid_state_plans_scene_fix(tmp_path: Path) -> None:
+    """Clip written by the old hybrid (pair name, IG Rec.709) gets the
+    combined-preset correction write — the D-Log pair is not the target."""
     _djmd_mp4(tmp_path / "nano.mp4", 19)
-    clip = MockClip("nano.mp4", properties={ICS_PROPERTY: "Rec.709", "Input Gamma": "DJI D-Log"})
+    clip = MockClip("nano.mp4", properties={ICS_PROPERTY: "DJI D-Gamut/D-Log", "Input Gamma": "Rec.709"})
     plan, rows = build_autocolor_plan(
         {"nano.mp4": clip}, {"nano.mp4": str(tmp_path / "nano.mp4")}, only_empty=False
     )
-    assert plan.ops == []
-    assert "гамма отдельно через API не пишется" in (rows[0].skip_reason or "")
+    ops = [op for op in plan.ops if isinstance(op, OpSetInputColorSpace)]
+    assert len(ops) == 1 and ops[0].value == "Rec.709 (Scene)"
+    assert rows[0].planned == "Rec.709 (Scene)" and rows[0].skip_reason is None
+
+
+def test_dlogm_polluted_gamma_plans_combined_fix(tmp_path: Path) -> None:
+    """D-Log pair state with IG=DJI D-Log (the owner's polluted drone clips):
+    the combined preset write sets the gamma itself (live-probed repair),
+    so this plans a fixing write instead of the former bare-target skip."""
+    _djmd_mp4(tmp_path / "nano.mp4", 19)
+    clip = MockClip("nano.mp4", properties={ICS_PROPERTY: "DJI D-Gamut/D-Log", "Input Gamma": "DJI D-Log"})
+    plan, rows = build_autocolor_plan(
+        {"nano.mp4": clip}, {"nano.mp4": str(tmp_path / "nano.mp4")}, only_empty=False
+    )
+    ops = [op for op in plan.ops if isinstance(op, OpSetInputColorSpace)]
+    assert len(ops) == 1 and ops[0].value == "Rec.709 (Scene)"
+    assert rows[0].planned == "Rec.709 (Scene)" and rows[0].skip_reason is None
+
+
+def test_dlogm_exact_scene_with_wrong_gamma_plans_fix(tmp_path: Path) -> None:
+    """Exact preset match must not mask a wrong Input Gamma: plan the fix."""
+    _djmd_mp4(tmp_path / "nano.mp4", 19)
+    clip = MockClip("nano.mp4", properties={ICS_PROPERTY: "Rec.709 (Scene)", "Input Gamma": "DJI D-Log"})
+    plan, rows = build_autocolor_plan(
+        {"nano.mp4": clip}, {"nano.mp4": str(tmp_path / "nano.mp4")}, only_empty=False
+    )
+    ops = [op for op in plan.ops if isinstance(op, OpSetInputColorSpace)]
+    assert len(ops) == 1 and ops[0].value == "Rec.709 (Scene)"
 
 
 def test_video_clips_type_matrix() -> None:

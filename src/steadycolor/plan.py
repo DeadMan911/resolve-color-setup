@@ -17,6 +17,7 @@ from threading import Event
 from .detect import Detection, detect
 from .mapping import HYBRID_WRITES, map_detection
 from .pool_write import (
+    COMBINED_PRESETS,
     ICS_GAMMA_PROPERTY,
     ICS_PROPERTY,
     OpSetInputColorSpace,
@@ -145,9 +146,16 @@ def _matches_target(clip: PoolClipHandle, current: str, target: str | None) -> t
     the state matches the normalized pair but the Input Gamma is wrong — a
     gamma cannot be fixed through the API (standalone writes are refused), so
     the row is skipped with an explicit manual-action reason instead of a
-    write that would silently keep the wrong gamma.
+    write that would silently keep the wrong gamma. Combined-preset targets
+    (``COMBINED_PRESETS``) are exempt: their write sets the gamma itself, so
+    a wrong gamma plans a fixing write instead of a skip.
     """
     if target is None:
+        return False, None
+    if target in COMBINED_PRESETS:
+        gamma = clip.get_property(ICS_GAMMA_PROPERTY)
+        if current == target and (not gamma or gamma == "Rec.709"):
+            return True, None
         return False, None
     if "/" not in target:
         # Bare-gamut (separate-mode) writes leave Input Gamma untouched, so a

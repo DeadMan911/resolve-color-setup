@@ -329,6 +329,68 @@ def test_hybrid_ics_write_failure_is_loud() -> None:
     assert any("гибридную запись" in e for e in report.errors)
 
 
+def test_combined_preset_write_uses_combined_mode() -> None:
+    """COMBINED_PRESETS values ride the pair protocol despite having no "/"
+    (live probe 2026-12-12: combined "Rec.709 (Scene)" write repairs IG)."""
+    project = MockProject()  # separateColorSpaceAndGamma=1
+    clip = ModeRecordingClip(
+        "dlogm.mp4", properties={"Input Color Space": "DJI D-Gamut/D-Log"}, project=project
+    )
+    plan = build_plan([OpSetInputColorSpace("dlogm.mp4", "Rec.709 (Scene)")])
+    report = execute_plan(_session(clip, project=project), plan, apply=True)
+    assert report.ok and report.errors == []
+    assert clip.calls == ["set:Input Color Space=Rec.709 (Scene)@mode0"]
+    assert project.settings["separateColorSpaceAndGamma"] == "1"  # restored
+
+
+def test_revert_bare_before_uses_separate_mode() -> None:
+    """Reverting to a bare-gamut before-value must write in separate mode,
+    not combined (Resolve rejects bare writes in combined mode)."""
+    project = MockProject()  # starts separate; no switch expected
+    clip = ModeRecordingClip(
+        "dlogm.mp4", properties={"Input Color Space": "Rec.709 (Scene)"}, project=project
+    )
+    report = revert_ledger(
+        _session(clip, project=project), _ics_ledger("dlogm.mp4", "DJI D-Gamut", "Rec.709 (Scene)")
+    )
+    assert report.ok
+    assert clip.calls == ["set:Input Color Space=DJI D-Gamut@mode1"]
+    assert project.setting_log == []
+    assert clip.properties["Input Color Space"] == "DJI D-Gamut"
+
+
+def test_revert_bare_before_switches_from_combined() -> None:
+    project = MockProject()
+    project.settings["separateColorSpaceAndGamma"] = "0"
+    clip = ModeRecordingClip(
+        "dlogm.mp4", properties={"Input Color Space": "Rec.709 (Scene)"}, project=project
+    )
+    report = revert_ledger(
+        _session(clip, project=project), _ics_ledger("dlogm.mp4", "DJI D-Gamut", "Rec.709 (Scene)")
+    )
+    assert report.ok
+    assert clip.calls == ["set:Input Color Space=DJI D-Gamut@mode1"]
+    assert project.setting_log == [
+        ("separateColorSpaceAndGamma", "1"),
+        ("separateColorSpaceAndGamma", "0"),
+    ]
+    assert project.settings["separateColorSpaceAndGamma"] == "0"  # restored
+
+
+def test_revert_combined_preset_before_uses_combined_mode() -> None:
+    """A "Rec.709 (Scene)" before-value reverts via the combined protocol."""
+    project = MockProject()
+    clip = ModeRecordingClip(
+        "dlogm.mp4", properties={"Input Color Space": "DJI D-Gamut/D-Log"}, project=project
+    )
+    report = revert_ledger(
+        _session(clip, project=project), _ics_ledger("dlogm.mp4", "Rec.709 (Scene)", "DJI D-Gamut/D-Log")
+    )
+    assert report.ok
+    assert clip.calls == ["set:Input Color Space=Rec.709 (Scene)@mode0"]
+    assert project.settings["separateColorSpaceAndGamma"] == "1"  # restored
+
+
 def test_partial_success_reports_has_writes() -> None:
     """One rejected write must not discard the ledger of the successful ones."""
     good = MockClip("good.mp4")

@@ -32,9 +32,37 @@ class LedgerStore:
     directory: Path
 
     def save(self, rows: Sequence[dict]) -> Path:
+        """Persist ledger rows, merging with any previous run's rows.
+
+        A later apply must not erase the undo trail of earlier writes
+        (live failure 2026-12-12: a second run overwrote the file with only
+        its own rows, leaving clips from the first run un-revertible). Per
+        (clip, op) the *earliest* ``before`` wins — undo returns to the
+        state before this tool first touched the clip — while ``after``
+        follows the latest successful write. A corrupt existing ledger is
+        replaced (undo reports corruption on load; save stays best-effort).
+        """
+        try:
+            existing = self.load()
+        except (OSError, ValueError, AttributeError):
+            existing = []
+        merged: dict[tuple[str, str], dict] = {}
+        order: list[tuple[str, str]] = []
+        for row in [*existing, *rows]:
+            key = (str(row.get("clip", "")), str(row.get("op", "")))
+            if key not in merged:
+                merged[key] = dict(row)
+                order.append(key)
+                continue
+            prev = merged[key]
+            if row.get("ok"):
+                prev["after"] = row.get("after", prev.get("after", ""))
+                prev["detail"] = row.get("detail", prev.get("detail", ""))
+            prev["ok"] = bool(prev.get("ok")) or bool(row.get("ok"))
         self.directory.mkdir(parents=True, exist_ok=True)
         path = self.directory / "pool_write_ledger.json"
-        path.write_text(json.dumps({"rows": list(rows)}, ensure_ascii=False, indent=2), encoding="utf-8")
+        merged_rows = [merged[key] for key in order]
+        path.write_text(json.dumps({"rows": merged_rows}, ensure_ascii=False, indent=2), encoding="utf-8")
         return path
 
     def load(self) -> list[dict]:

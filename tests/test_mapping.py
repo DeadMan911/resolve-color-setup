@@ -33,10 +33,12 @@ def test_proven_vendor_pairs() -> None:
 
 def test_unmapped_profiles_have_explicit_reasons() -> None:
     dlogm = map_detection(Detection("DJI", "d-log-m", "d-gamut", "djmd"))
-    # Corrected 2026-12-12: no certified D-Log M pair in Resolve; the former
-    # hybrid "DJI D-Gamut" normalizes to the D-Log pair (owner live check:
-    # visibly wrong frames) — bare Rec.709 is the closest honest space.
-    assert dlogm.target == "Rec.709" and dlogm.skip_reason is None
+    # Corrected twice 2026-12-12: no certified D-Log M pair in Resolve; the
+    # former hybrid "DJI D-Gamut" normalizes to the D-Log pair (owner live
+    # check: visibly wrong frames), and a bare "Rec.709" write leaves a
+    # polluted Input Gamma untouched. The combined preset "Rec.709 (Scene)"
+    # write is the live-probed repair (sets the gamma itself).
+    assert dlogm.target == "Rec.709 (Scene)" and dlogm.skip_reason is None
     braw = map_detection(
         Detection(
             "Blackmagic",

@@ -35,17 +35,19 @@ PROFILE_TO_ICS: Final[dict[tuple[str, str], str]] = {
     # DJI D-Log2: the only other DJI pair Resolve 21.2.1 accepts (probed live
     # 2026-12-08 on an Osmo Nano clip; sets Input Gamma "DJI D-Log2").
     ("d-log2", "d-gamut2"): "DJI D-Gamut2/D-Log2",
-    # DJI D-Log M -> bare Rec.709 (corrected 2026-12-12). Resolve 21.2.1 has
-    # no certified D-Log M pair: the live probe rejects "DJI D-Gamut/D-Log M"
-    # (docs/version-matrix.md §5.1), and the former hybrid "DJI D-Gamut" write
-    # normalizes its readback to "DJI D-Gamut/D-Log" — DJI's older transfer,
-    # not D-Log M's. Owner live check on drone samples (2026-12-12): frames
-    # visibly wrong (oversaturated) under that normalization. DJI publishes
-    # no D-Log M curve/gamut spec, and LUT measurement places its primaries
-    # closer to Rec.709 than to D-Gamut, so the bare Rec.709 separate-mode
-    # target (live-probe-proven, §5.1) is the honest closest space — same
-    # treatment and same unverified-readback caveat as Cinelike-D below.
-    ("d-log-m", "d-gamut"): "Rec.709",
+    # DJI D-Log M -> combined preset "Rec.709 (Scene)" (corrected twice,
+    # 2026-12-12). Resolve 21.2.1 has no certified D-Log M pair: the live
+    # probe rejects "DJI D-Gamut/D-Log M" (docs/version-matrix.md §5.1), and
+    # the former hybrid "DJI D-Gamut" write normalizes its readback to
+    # "DJI D-Gamut/D-Log" — DJI's older transfer, not D-Log M's (owner live
+    # check: visibly wrong frames). A bare "Rec.709" write was also tried
+    # and rejected the same day: in separate mode it leaves a polluted
+    # Input Gamma ("DJI D-Log") untouched. The combined preset write is the
+    # live-probed fix (2026-12-12, Mavic 3 Pro / Avata 2 samples): writing
+    # "Rec.709 (Scene)" in combined mode + restoring the project mode
+    # repairs the gamma to Rec.709. Caveat: the IG readback taken while
+    # still in combined mode is stale — judge it after the restore.
+    ("d-log-m", "d-gamut"): "Rec.709 (Scene)",
     # Rec.2020 SDR from colr/CICP tags: pair string verified live on a real
     # iPhone HDR sample import path (write accepted, readback exact); the
     # paired gamma is Rec.709 — correct for SDR Rec.2020 scene content.

@@ -30,6 +30,7 @@ from typing import Any, Final, Protocol
 from . import bridge
 
 __all__ = [
+    "COMBINED_PRESETS",
     "ICS_GAMMA_PROPERTY",
     "ICS_PROPERTY",
     "PROJECT_ICS",
@@ -59,6 +60,20 @@ ICS_PROPERTY: Final[str] = "Input Color Space"
 PROJECT_ICS: Final[str] = "Project"
 ICS_GAMMA_PROPERTY: Final[str] = "Input Gamma"
 SEPARATE_MODE_SETTING: Final[str] = "separateColorSpaceAndGamma"
+# Preset names Resolve accepts in combined mode even though they contain no
+# "/": writing one sets color space *and* Input Gamma (live probe
+# 2026-12-12, separate-mode project: combined "Rec.709 (Scene)" write +
+# mode restore repaired IG="DJI D-Log" -> "Rec.709" on a DJI drone sample;
+# the IG readback taken *while* still in combined mode is stale, the
+# restored separate-mode readback is the truthful one).
+COMBINED_PRESETS: Final[frozenset[str]] = frozenset({"Rec.709 (Scene)"})
+
+
+def _is_combined_value(value: str) -> bool:
+    """True when an ICS value uses the combined-mode write protocol."""
+    return "/" in value or value in COMBINED_PRESETS
+
+
 GUARDED_COLOR_SCIENCE: Final[str] = "davinciYRGBColorManagedv2"
 POOL_WRITE_GUARD_ERROR: Final[str] = (
     "Авто-запись в медиапул разрешена только для проекта DaVinci YRGB Color Managed v2 "
@@ -113,6 +128,10 @@ class OpSetInputColorSpace:
     # 21.2.1, 2026-12-08):
     #   "Gamut/Gamma" pair  -> combined mode (separateColorSpaceAndGamma=0),
     #                         Resolve sets the paired Input Gamma itself;
+    #   combined preset     -> same combined protocol despite having no "/"
+    #                         (COMBINED_PRESETS; live-probed 2026-12-12: the
+    #                         "Rec.709 (Scene)" preset write in combined mode
+    #                         also repairs a polluted Input Gamma);
     #   bare "Gamut"        -> separate mode (=1) hybrid write: only the color
     #                         space changes, Input Gamma is left untouched
     #                         (standalone gamma writes are refused by Resolve).
@@ -386,8 +405,12 @@ def execute_plan(
         return ExecutionReport(applied=False, guard_error=str(exc))
 
     plain = [op for op in plan.ops if not isinstance(op, OpSetInputColorSpace)]
-    pair_ics = [op for op in plan.ops if isinstance(op, OpSetInputColorSpace) and "/" in op.value]
-    hybrid_ics = [op for op in plan.ops if isinstance(op, OpSetInputColorSpace) and "/" not in op.value]
+    pair_ics = [
+        op for op in plan.ops if isinstance(op, OpSetInputColorSpace) and _is_combined_value(op.value)
+    ]
+    hybrid_ics = [
+        op for op in plan.ops if isinstance(op, OpSetInputColorSpace) and not _is_combined_value(op.value)
+    ]
     cancelled = False
     for op in plain:
         if _is_cancelled(cancel_event):
@@ -472,6 +495,40 @@ def _apply_hybrid_ics(
         return False
 
 
+def _write_ics_with_mode(
+    session: PoolSession, clip: PoolClipHandle, value: str, *, combined: bool
+) -> tuple[bool, str | None, bool]:
+    """Write an ICS value under its protocol mode, restoring the project's.
+
+    Returns ``(ok, guard_error, switch_failed)``. The protocol follows the
+    *value shape* (pair/preset -> combined, bare gamut -> separate), not the
+    project's current mode: writing a bare "before" value in combined mode
+    is rejected by Resolve (live, separate-mode project, 2026-12-12 — the
+    old revert always switched to combined and silently failed there).
+    A mock session (``project is None``) gets a plain write, as before.
+    """
+    original = session._separate_mode()
+    wanted = "0" if combined else "1"
+    switched = False
+    guard_error: str | None = None
+    ok = False
+    switch_failed = False
+    try:
+        if original is not None and original != wanted:
+            switched = session._set_separate_mode(wanted)
+            if not switched:
+                switch_failed = True
+        if not switch_failed:
+            ok = bool(clip.set_property(ICS_PROPERTY, value))
+    finally:
+        if switched and original is not None and not session._set_separate_mode(original):
+            guard_error = (
+                f"ВНИМАНИЕ: separateColorSpaceAndGamma остался в режиме {wanted} — "
+                "верните вручную в Project Settings."
+            )
+    return ok, guard_error, switch_failed
+
+
 # ---- revert --------------------------------------------------------------
 
 
@@ -524,28 +581,23 @@ def revert_ledger(
                         )
                     )
                     continue
-                original = session._separate_mode()
-                switched = False
-                try:
-                    if original == "1":
-                        switched = session._set_separate_mode("0")
-                    ok = clip.set_property(ICS_PROPERTY, before) if switched or original != "1" else False
-                    if not ok and not before:
-                        report.errors.append(f"{row['clip']}: откат ICS в пустое значение не подтверждён API")
-                    elif not ok and original == "1" and not switched:
-                        report.errors.append(
-                            f"{row['clip']}: откат ICS не выполнен — переключение режима не удалось"
-                        )
-                    elif not ok:
-                        report.errors.append(f"{row['clip']}: откат ICS не выполнен — запись не удалась")
-                finally:
-                    if original == "1" and switched:
-                        restored = session._set_separate_mode("1")
-                        if not restored:
-                            report.guard_error = (
-                                "ВНИМАНИЕ: separateColorSpaceAndGamma остался в режиме 0 — "
-                                "верните вручную в Project Settings."
-                            )
+                # Protocol follows the before-value shape: pair/preset writes
+                # run in combined mode, bare gamuts in separate mode (the old
+                # always-combined revert was rejected for bare befores in
+                # separate-mode projects — live, 2026-12-12).
+                ok, guard_error, switch_failed = _write_ics_with_mode(
+                    session, clip, before, combined=_is_combined_value(before)
+                )
+                if guard_error is not None:
+                    report.guard_error = guard_error
+                if switch_failed:
+                    report.errors.append(
+                        f"{row['clip']}: откат ICS не выполнен — переключение режима не удалось"
+                    )
+                elif not ok and not before:
+                    report.errors.append(f"{row['clip']}: откат ICS в пустое значение не подтверждён API")
+                elif not ok:
+                    report.errors.append(f"{row['clip']}: откат ICS не выполнен — запись не удалась")
             else:
                 ok = False
                 report.errors.append(f"{row['clip']}: неизвестная операция отката {op}")
