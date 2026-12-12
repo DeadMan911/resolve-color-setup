@@ -62,6 +62,17 @@ SKIP_REASONS: Final[dict[tuple[str, str], str]] = {
         "запись ICS сбросит гамму в Rec.709 — выставьте пару вручную при необходимости"
     ),
     ("pq", "bt2020"): ("HDR PQ из colr/CICP: строка ICS не подтверждена живой проверкой — не пишем"),
+    # Sony Cine4: live a7S III / a7 IV files (2026-12-12, NRT value `ex-cine4`)
+    # prove the detection; Resolve's Input Color Space list has no Cine4
+    # entry, so the profile is reported and skipped, never guessed.
+    ("ex-cine4", "s-gamut3-cine"): (
+        "Sony Cine4: строки ICS в Resolve нет — назначьте профиль вручную при необходимости"
+    ),
+    # Panasonic Cinelike-D: live GH5 sample (2026-12-12, P2 `CINELIKE_D` /
+    # `BT.709`); Resolve has no Cinelike-D input colour space either.
+    ("cinelike-d", "bt709"): (
+        "Panasonic Cinelike-D: строки ICS в Resolve нет — назначьте профиль вручную при необходимости"
+    ),
 }
 
 _BMD_PREFIX: Final[str] = "bmd-"

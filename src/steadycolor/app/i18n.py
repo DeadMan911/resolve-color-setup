@@ -141,6 +141,12 @@ _en: dict[str, str] = {
     "HLG/BT.2020: ICS для HLG не подтверждён живой проверкой": "HLG/BT.2020: HLG ICS not verified on a live sample",
     "HLG/BT.2020: Resolve на импорте сам ставит пару Rec.2020 (Scene) + Rec.2100 HLG; запись ICS сбросит гамму в Rec.709 — выставьте пару вручную при необходимости": "HLG/BT.2020: Resolve imports the pair Rec.2020 (Scene) + Rec.2100 HLG itself; writing ICS resets gamma to Rec.709 — set the pair manually if needed",
     "HDR PQ из colr/CICP: строка ICS не подтверждена живой проверкой — не пишем": "HDR PQ from colr/CICP: ICS string not verified on a live sample — not written",
+    "Sony Cine4: строки ICS в Resolve нет — назначьте профиль вручную при необходимости": (
+        "Sony Cine4: Resolve has no such Input Color Space — set the profile manually if needed"
+    ),
+    "Panasonic Cinelike-D: строки ICS в Resolve нет — назначьте профиль вручную при необходимости": (
+        "Panasonic Cinelike-D: Resolve has no such Input Color Space — set the profile manually if needed"
+    ),
     "клип не найден в медиапуле": "clip not found in media pool",
     "журнал записей пуст": "ledger is empty",
     "не удалось переключить separateColorSpaceAndGamma": "failed to switch separateColorSpaceAndGamma",

@@ -102,6 +102,127 @@ def _djmd_sample(mode: int) -> bytes:
     return b"\x12" + bytes([len(stream_meta)]) + stream_meta  # ProductMeta field 2
 
 
+# ---- DJI drone djmd layouts (Mavic 3 Pro / O4P, live samples 2026-12-12) ----
+
+
+def _pb(field: int, payload: bytes) -> bytes:
+    """Protobuf wire bytes for a length-delimited field (fixture scale)."""
+    return bytes([(field << 3) | 2, len(payload)]) + payload
+
+
+def _mavic3pro_sample() -> bytes:
+    """Drone schema dvtm_wm261: enum inside stream(2).unit(2).mode(3)."""
+    cam_id = b"\x10\x01\x18\x01" + _pb(4, b"Hasselblad L2D-20c") + b"\x2d\x00\x00\x00\x48"
+    unit = _pb(1, cam_id) + _pb(2, _pb(1, b"WM261 AC Ver.03") + _pb(2, b"00.04.88.53"))
+    unit += _pb(3, b"\x08\x13")  # colour_mode = 19 (D-Log M)
+    stream = _pb(1, b"\x1a\x05video") + _pb(2, unit) + _pb(3, b"\x08\x80\x1e\x10\xf0\x10")
+    product = _pb(1, b"dvtm_wm261.proto") + _pb(10, b"DJI Mavic3Pro")
+    return _pb(1, _pb(1, product)) + _pb(2, stream) + _pb(3, b"\x10\x2a")
+
+
+def _o4p_sample() -> bytes:
+    """Drone schema dvtm_O4P: mode(4) after the lens serial + a bogus
+    Osmo-path varint (1) at stream field 4 — regression for the false
+    D-Cinelike the Osmo-only parser used to report on live O4P files."""
+    cam_id = b"\x10\x01\x18\x01" + _pb(4, b"DJI FC8885") + b"\x2d\x00\x00\x00\x48"
+    unit = _pb(1, cam_id) + _pb(2, _pb(1, b" AC Ver.0") + _pb(2, b"10.00.14.46"))
+    unit += _pb(3, b"6PRQMAS1B103BU")  # lens serial
+    unit += _pb(4, b"\x08\x13")  # colour_mode = 19 (D-Log M)
+    unit += b"\x2d\x00\x00\x80\xbf"  # fixed32
+    stream = _pb(1, b"\x1a\x05video") + _pb(2, unit) + _pb(3, b"\x08\x80\x1e\x10\xf0\x10")
+    stream += _pb(4, b"\x08\x01")  # unrelated varint exactly at the Osmo path
+    product = _pb(1, b"dvtm_O4P.proto") + _pb(10, b"DJI O4P")
+    return _pb(1, _pb(1, product)) + _pb(2, stream) + _pb(3, b"\x10\x2a")
+
+
+def _mavic3_no_mode_sample() -> bytes:
+    """Mavic 3 (dvtm_wm260): the live unit descriptor carries no colour field."""
+    cam_id = b"\x10\x01\x18\x01" + _pb(4, b"Hasselblad L2D-20c") + b"\x2d\x00\x00\x00\x48"
+    unit = _pb(1, cam_id) + _pb(2, _pb(1, b"WM260 AC Ver.07") + _pb(2, b"10.00.30.79"))
+    stream = _pb(1, b"\x1a\x05video") + _pb(2, unit) + _pb(3, b"\x08\x80\x1e\x10\xf0\x10")
+    product = _pb(1, b"dvtm_wm260.proto") + _pb(10, b"DJI Mavic3")
+    return _pb(1, _pb(1, product)) + _pb(2, stream) + _pb(3, b"\x10\x2a")
+
+
+def test_dji_djmd_mavic3pro_unit_layout(tmp_path: Path) -> None:
+    path = tmp_path / "DJI_20250921092600_0001_D_AIR.MOV"
+    path.write_bytes(_djmd_mp4(_mavic3pro_sample()))
+
+    det = DjiDetector().detect(path)
+    assert (det.gamma, det.primaries, det.source) == ("d-log-m", "d-gamut", "dji-djmd")
+    assert map_detection(det).target == "DJI D-Gamut"
+
+
+def test_dji_djmd_o4p_unit_layout_ignores_osmo_path(tmp_path: Path) -> None:
+    path = tmp_path / "DJI_20250811194757_0004_D.MP4"
+    path.write_bytes(_djmd_mp4(_o4p_sample()))
+
+    det = DjiDetector().detect(path)
+    # The bogus stream field 4 (value 1) must never win over the unit mode 19.
+    assert (det.gamma, det.primaries) == ("d-log-m", "d-gamut")
+
+
+def test_dji_djmd_mavic3_without_mode_is_undetected(tmp_path: Path) -> None:
+    path = tmp_path / "DJI_0901.MOV"
+    path.write_bytes(_djmd_mp4(_mavic3_no_mode_sample()))
+
+    assert DjiDetector().detect(path).detected is False
+
+
+# ---- Sony Cine4 / Panasonic Cinelike-D: detected, never written --------
+
+
+_CINE4_XML = (
+    b'<?xml version="1.0"?><NonRealTimeMeta><AcquisitionRecord>'
+    b'<Group name="CameraUnitMetadataSet">'
+    b'<Item name="CaptureGammaEquation" value="ex-cine4"/>'
+    b'<Item name="CaptureColorPrimaries" value="s-gamut3-cine"/>'
+    b"</Group></AcquisitionRecord></NonRealTimeMeta>"
+)
+
+
+def test_sony_cine4_detected_and_skipped(tmp_path: Path) -> None:
+    """Live a7S III / a7 IV Cine4 files (2026-12-12): NRT reports the pair,
+    Resolve has no Cine4 input colour space, so the row skips honestly."""
+    from steadycolor.detect.sony import SonyNrtDetector
+
+    meta = _box(b"meta", b"\x00\x00\x00\x00" + _box(b"xml ", _CINE4_XML))
+    path = tmp_path / "A6912.MP4"
+    path.write_bytes(_box(b"ftyp", b"mp42") + _box(b"mdat", b"\x00" * 16) + meta)
+
+    det = SonyNrtDetector().detect(path)
+    assert (det.gamma, det.primaries) == ("ex-cine4", "s-gamut3-cine")
+    res = map_detection(det)
+    assert res.target is None and "Cine4" in (res.skip_reason or "")
+
+
+_P2_NATURAL_XML = b"""<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<ClipMain xmlns="urn:schemas-Professional-Plug-in:Semi-Pro:ClipMetadata:v1.0">
+  <ClipContent><ClipMetadata><Device><Manufacturer>Panasonic</Manufacturer>
+  <ModelName>DC-GH5</ModelName></Device></ClipMetadata></ClipContent>
+  <UserArea><AcquisitionMetadata
+      xmlns="urn:schemas-Professional-Plug-in:P2:CameraMetadata:v1.2">
+    <CameraUnitMetadata>
+      <Gamma><CaptureGamma>CINELIKE_D</CaptureGamma></Gamma>
+      <Gamut><CaptureGamut>BT.709</CaptureGamut></Gamut>
+    </CameraUnitMetadata>
+  </AcquisitionMetadata></UserArea>
+</ClipMain>"""
+
+
+def test_panasonic_gh5_natural_cinelike_d_skipped(tmp_path: Path) -> None:
+    """Live GH5 "Natural" sample (2026-12-12): P2 XML reports Cinelike_D on
+    BT.709; Resolve has no such input colour space — honest skip."""
+    meta = _box(b"meta", b"\x00\x00\x00\x00" + _box(b"xml ", _P2_NATURAL_XML))
+    path = tmp_path / "P1099104.MP4"
+    path.write_bytes(_box(b"ftyp", b"mp42") + _box(b"mdat", b"\x00" * 32) + meta)
+
+    det = detect(path, enabled_families=frozenset({"panasonic"}))
+    assert (det.vendor, det.gamma, det.primaries) == ("Panasonic", "cinelike-d", "bt709")
+    res = map_detection(det)
+    assert res.target is None and "Cinelike-D" in (res.skip_reason or "")
+
+
 def _djmd_mp4(sample: bytes) -> bytes:
     stsd_entry = _box(b"djmd", b"\x00" * 6 + b"\x00\x01" + b"\x00" * 70)
     stsd = _box(b"stsd", b"\x00" * 4 + struct.pack(">I", 1) + stsd_entry)
