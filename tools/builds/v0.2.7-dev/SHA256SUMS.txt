@@ -1,2 +1,0 @@
-f4afa907edcb64a84bb35fdc5a64468ba732c450c2317f42d5f8ffb2014b50ed  SteadyColor.app.zip
-8c27153d4e57ba9ebb3e5e71fc4faba6e47ece0af0a5363e3dc22c1ecbd34f62  SteadyColor.app.dmg

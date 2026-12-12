@@ -8,3 +8,6 @@ build/
 dist/
 *.egg-info/
 .DS_Store
+
+# Build artifacts (DMG/zip/.app) — publish via GitHub Releases, not git
+tools/builds/
