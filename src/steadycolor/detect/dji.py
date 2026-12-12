@@ -8,10 +8,23 @@ Two proven sources, in priority order:
   ``ProductMeta.stream_meta.color_mode`` (enum from DJI's dvtm library:
   2 = D-Log, 19 = D-Log M, 1 = D-Cinelike, 9 = HLG, ...).
 
-Verified on Osmo Pocket 3 and Pocket 4P samples (2026-12-08): Pocket 3 has no
-keys and reports ``color_mode = 19``; Pocket 4P has the keys and no color mode.
-DJI metadata never states the gamut, so the gamut is taken from DJI's own
-pairing rules (D-Log/D-Log M → D-Gamut, D-Log2 → D-Gamut2, HLG → BT.2020).
+Three live-proven sample layouts (docs/version-matrix.md §5.1):
+
+* Osmo stream schema (``dvtm_PP-101``, Pocket 3 / Osmo Nano / Osmo 360
+  ``.OSV``): the enum sits directly in the stream container at field 4 —
+  ``stream(2).color_mode(4).color_mode(1)``.
+* Drone schemas nest the enum inside the camera-unit descriptor:
+  Mavic 3 Pro (``dvtm_wm261.proto``) keeps it at
+  ``stream(2).unit(2).mode(3)``, O4P / Avata 2 (``dvtm_O4P.proto``) at
+  ``stream(2).unit(2).mode(4)`` after the lens serial.  A live O4P sample
+  proves the Osmo path must NOT be read on drones: its ``stream(2)``
+  carries an unrelated small varint (1) exactly at the Osmo color-mode
+  field, which used to yield a false D-Cinelike while the real mode is 19.
+
+Verified live 2026-12-08 (Osmo Pocket 3, Pocket 4P) and 2026-12-12
+(Mavic 3 Pro, O4P/Avata 2, Osmo 360).  DJI metadata never states the
+gamut, so the gamut is taken from DJI's own pairing rules (D-Log/D-Log M
+→ D-Gamut, D-Log2 → D-Gamut2, HLG → BT.2020).
 """
 
 from __future__ import annotations
@@ -110,11 +123,51 @@ def _fields(buf: bytes) -> Iterator[tuple[int, int, int | bytes]]:
             return
 
 
+def _varint1(buf: bytes) -> int | None:
+    """Field-1 varint of a nested message, or ``None``."""
+    for field, wire, value in _fields(buf):
+        if field == 1 and wire == 0 and isinstance(value, int):
+            return value
+    return None
+
+
+def _unit_mode(unit: bytes) -> int | None:
+    """Colour-mode enum inside a drone camera-unit descriptor.
+
+    The descriptor always carries camera strings (model / unit version,
+    verified on live Mavic 3 Pro and O4P samples) and exactly one tiny
+    ``field 1 varint`` message holding the enum; requiring the string
+    keeps unrelated 2-byte fields of other schemas out.
+    """
+    has_text = False
+    mode: int | None = None
+    for _field, wire, value in _fields(unit):
+        if wire != 2 or not isinstance(value, bytes):
+            continue
+        if any(0x20 <= b < 0x7F for b in value[:64]) and len(value) > 3:
+            has_text = True
+        elif len(value) == 2 and mode is None:
+            mode = _varint1(value)
+    if has_text and mode is not None:
+        return mode
+    return None
+
+
 def _color_mode(sample: bytes) -> int | None:
-    """``ProductMeta.stream_meta(2).color_mode(4).color_mode(1)``."""
+    """Colour-mode enum from the ``djmd`` sample, drone layouts first.
+
+    Osmo schema: ``ProductMeta.stream_meta(2).color_mode(4).color_mode(1)``.
+    Drone schemas: ``stream(2).unit(2).mode(3|4).color_mode(1)`` — the unit
+    descriptor is absent from Osmo files, so the layouts never collide.
+    """
     for field, wire, value in _fields(sample):
         if field != 2 or wire != 2 or not isinstance(value, bytes):
             continue
+        for stream_field, stream_wire, stream_value in _fields(value):
+            if stream_field == 2 and stream_wire == 2 and isinstance(stream_value, bytes):
+                mode = _unit_mode(stream_value)
+                if mode is not None:
+                    return mode
         for stream_field, stream_wire, stream_value in _fields(value):
             if stream_field != 4 or stream_wire != 2 or not isinstance(stream_value, bytes):
                 continue
