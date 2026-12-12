@@ -141,11 +141,11 @@ _en: dict[str, str] = {
     "HLG/BT.2020: ICS для HLG не подтверждён живой проверкой": "HLG/BT.2020: HLG ICS not verified on a live sample",
     "HLG/BT.2020: Resolve на импорте сам ставит пару Rec.2020 (Scene) + Rec.2100 HLG; запись ICS сбросит гамму в Rec.709 — выставьте пару вручную при необходимости": "HLG/BT.2020: Resolve imports the pair Rec.2020 (Scene) + Rec.2100 HLG itself; writing ICS resets gamma to Rec.709 — set the pair manually if needed",
     "HDR PQ из colr/CICP: строка ICS не подтверждена живой проверкой — не пишем": "HDR PQ from colr/CICP: ICS string not verified on a live sample — not written",
-    "Sony Cine4: строки ICS в Resolve нет — назначьте профиль вручную при необходимости": (
-        "Sony Cine4: Resolve has no such Input Color Space — set the profile manually if needed"
-    ),
-    "Panasonic Cinelike-D: строки ICS в Resolve нет — назначьте профиль вручную при необходимости": (
-        "Panasonic Cinelike-D: Resolve has no such Input Color Space — set the profile manually if needed"
+    "Sony Cine4: кривая не S-Log, примарисы S-Gamut3.Cine — точной пары ICS в Resolve "
+    "нет (S-Log3 — чужая передаточная кривая); назначьте профиль вручную при необходимости": (
+        "Sony Cine4: the curve is not S-Log and the primaries are S-Gamut3.Cine — Resolve has "
+        "no exact ICS pair (substituting S-Log3 is a different transfer curve); "
+        "set the profile manually if needed"
     ),
     "клип не найден в медиапуле": "clip not found in media pool",
     "журнал записей пуст": "ledger is empty",

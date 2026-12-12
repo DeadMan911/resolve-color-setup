@@ -42,6 +42,15 @@ PROFILE_TO_ICS: Final[dict[tuple[str, str], str]] = {
     # iPhone HDR sample import path (write accepted, readback exact); the
     # paired gamma is Rec.709 — correct for SDR Rec.2020 scene content.
     ("rec709", "bt2020"): "Rec.2020 (Scene)",
+    # Panasonic Cinelike-D (P2 `CINELIKE_D`, gamut BT.709; live GH5 sample
+    # 2026-12-12): per the GH5 manual Cinelike D is a film-like gamma curve
+    # with priority on dynamic range — not log — recorded into BT.709
+    # primaries, so the closest color space is plain Rec.709.  "Rec.709" is
+    # a live write-probe-proven bare-gamut target (§5.1: accepted in
+    # separate mode; Input Gamma stays Rec.709 as on fresh imports).  Its
+    # readback normalization is not live-verified yet: a re-run may replan
+    # the same value (write accepted, state unchanged).
+    ("cinelike-d", "bt709"): "Rec.709",
 }
 # Hybrid (bare-gamut) write targets: Resolve takes them only in separate mode
 # (separateColorSpaceAndGamma=1), normalizes the ICS readback to the pair name
@@ -63,15 +72,15 @@ SKIP_REASONS: Final[dict[tuple[str, str], str]] = {
     ),
     ("pq", "bt2020"): ("HDR PQ из colr/CICP: строка ICS не подтверждена живой проверкой — не пишем"),
     # Sony Cine4: live a7S III / a7 IV files (2026-12-12, NRT value `ex-cine4`)
-    # prove the detection; Resolve's Input Color Space list has no Cine4
-    # entry, so the profile is reported and skipped, never guessed.
+    # prove the detection.  Sony's Help Guide puts Cine4 among the Cine gamma
+    # curves (separate from S-Log2/S-Log3), with primaries chosen by Color
+    # Mode — S-Gamut3.Cine in the live sample, i.e. wide, not Rec.709.  No
+    # exact ICS pair exists in Resolve, and writing `S-Gamut3.Cine/S-Log3`
+    # would apply the wrong transfer curve, so the row is skipped, never
+    # guessed.  Sources: Sony Help Guide (Gamma/Color Mode), report §V2.
     ("ex-cine4", "s-gamut3-cine"): (
-        "Sony Cine4: строки ICS в Resolve нет — назначьте профиль вручную при необходимости"
-    ),
-    # Panasonic Cinelike-D: live GH5 sample (2026-12-12, P2 `CINELIKE_D` /
-    # `BT.709`); Resolve has no Cinelike-D input colour space either.
-    ("cinelike-d", "bt709"): (
-        "Panasonic Cinelike-D: строки ICS в Resolve нет — назначьте профиль вручную при необходимости"
+        "Sony Cine4: кривая не S-Log, примарисы S-Gamut3.Cine — точной пары ICS в Resolve "
+        "нет (S-Log3 — чужая передаточная кривая); назначьте профиль вручную при необходимости"
     ),
 }
 

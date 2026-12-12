@@ -183,7 +183,8 @@ _CINE4_XML = (
 
 def test_sony_cine4_detected_and_skipped(tmp_path: Path) -> None:
     """Live a7S III / a7 IV Cine4 files (2026-12-12): NRT reports the pair,
-    Resolve has no Cine4 input colour space, so the row skips honestly."""
+    Resolve has no exact ICS match for a Cine4 curve with wide primaries —
+    the skip reason names both facts instead of a vague "no ICS string"."""
     from steadycolor.detect.sony import SonyNrtDetector
 
     meta = _box(b"meta", b"\x00\x00\x00\x00" + _box(b"xml ", _CINE4_XML))
@@ -193,7 +194,10 @@ def test_sony_cine4_detected_and_skipped(tmp_path: Path) -> None:
     det = SonyNrtDetector().detect(path)
     assert (det.gamma, det.primaries) == ("ex-cine4", "s-gamut3-cine")
     res = map_detection(det)
-    assert res.target is None and "Cine4" in (res.skip_reason or "")
+    assert res.target is None
+    reason = res.skip_reason or ""
+    assert "Cine4" in reason and "не S-Log" in reason and "S-Gamut3.Cine" in reason
+    assert "S-Log3" in reason
 
 
 _P2_NATURAL_XML = b"""<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
@@ -210,9 +214,10 @@ _P2_NATURAL_XML = b"""<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
 </ClipMain>"""
 
 
-def test_panasonic_gh5_natural_cinelike_d_skipped(tmp_path: Path) -> None:
+def test_panasonic_gh5_natural_cinelike_d_maps_to_rec709(tmp_path: Path) -> None:
     """Live GH5 "Natural" sample (2026-12-12): P2 XML reports Cinelike_D on
-    BT.709; Resolve has no such input colour space — honest skip."""
+    BT.709 — a film-like, non-log gamma per the GH5 manual — which maps to
+    the bare Rec.709 color space (live write-probe-proven bare-gamut target)."""
     meta = _box(b"meta", b"\x00\x00\x00\x00" + _box(b"xml ", _P2_NATURAL_XML))
     path = tmp_path / "P1099104.MP4"
     path.write_bytes(_box(b"ftyp", b"mp42") + _box(b"mdat", b"\x00" * 32) + meta)
@@ -220,7 +225,7 @@ def test_panasonic_gh5_natural_cinelike_d_skipped(tmp_path: Path) -> None:
     det = detect(path, enabled_families=frozenset({"panasonic"}))
     assert (det.vendor, det.gamma, det.primaries) == ("Panasonic", "cinelike-d", "bt709")
     res = map_detection(det)
-    assert res.target is None and "Cinelike-D" in (res.skip_reason or "")
+    assert res.target == "Rec.709" and res.skip_reason is None
 
 
 def _djmd_mp4(sample: bytes) -> bytes:

@@ -117,6 +117,22 @@ def test_plan_only_empty_and_mapping(tmp_path: Path) -> None:
     assert any(r.skip_reason == "уже заполнено" for r in rows)
 
 
+def test_plan_cinelike_d_writes_bare_rec709() -> None:
+    """Cinelike-D/BT.709 (live GH5 sample, V2 2026-12-12) plans a write, not
+    a skip: the bare `Rec.709` target rides the hybrid (separate-mode) path
+    like every other bare-gamut value."""
+    clip = MockClip("P1099104.MP4")
+    det = Detection("Panasonic", "cinelike-d", "bt709", "p2-xml")
+    plan, rows = build_autocolor_plan(
+        {"P1099104.MP4": clip},
+        {"P1099104.MP4": "/nonexistent/P1099104.MP4"},
+        detector=lambda _path: det,
+    )
+    ops = [op for op in plan.ops if isinstance(op, OpSetInputColorSpace)]
+    assert len(ops) == 1 and ops[0].value == "Rec.709"
+    assert rows[0].planned == "Rec.709" and rows[0].skip_reason is None
+
+
 def test_plan_respects_enabled_families(tmp_path: Path, make_sony_mp4) -> None:
     path = make_sony_mp4("a.mp4")
     clip = MockClip("a.mp4")
