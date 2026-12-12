@@ -6,8 +6,35 @@ versions match GitHub releases (tags). Every release updates this file.
 
 ## [Unreleased / В разработке]
 
+### Сделано (цикл 2026-12-12, без релиза) / Done (2026-12-12 cycle, unreleased)
+
+- **RU**
+- **DJI-дроны с `djmd`** (Mavic 3 Pro, O4P/Avata 2): дрон-раскладка color-mode в
+  protobuf (`stream(2).unit(2).mode(3|4)`); фиксирован ложный профиль
+  «D-Cinelike» на O4P (старый парсер читал посторонний varint по осмо-пути).
+  Osmo 360 (`.OSV`), Sony a7 IV, Lumix-«G7» (реально V-Log) — покрываются
+  существующими детекторами (проверено на живых файлах с NAS).
+- **Честные skip**: Sony Cine4 (NRT `ex-cine4`) и Panasonic GH5 Cinelike-D
+  (P2 `CINELIKE_D`) — детект есть, строки ICS в Resolve нет.
+- **Разведка NAS** (только чтение): Air 2/2S, старые Mavic, Mini 3 Pro, Insta360,
+  iPhone Blackmagic Cam — цветовых метаданных в контейнере нет (blocker, отчёт
+  `reports/CAMERA-EXPANSION-RESEARCH-2026-12-12.md`); Canon/Fujifilm не найдены.
+
+- **EN**
+- **DJI drones with `djmd`** (Mavic 3 Pro, O4P/Avata 2): drone colour-mode layout
+  (`stream(2).unit(2).mode(3|4)`); fixed a false "D-Cinelike" profile on O4P
+  (the old parser read an unrelated varint on the Osmo path). Osmo 360 (`.OSV`),
+  Sony a7 IV, the mislabelled "G7" Lumix (actually V-Log) — covered by existing
+  detectors (verified on live NAS files).
+- **Honest skips**: Sony Cine4 (NRT `ex-cine4`) and Panasonic GH5 Cinelike-D
+  (P2 `CINELIKE_D`) — detected, but Resolve has no such input colour space.
+- **NAS survey** (read-only): Air 2/2S, older Mavics, Mini 3 Pro, Insta360,
+  iPhone Blackmagic Cam — no colour metadata in the container (blocker, see
+  `reports/CAMERA-EXPANSION-RESEARCH-2026-12-12.md`); no Canon/Fujifilm found.
+
 ### Планируется / Planned
 - Sony `S-Gamut3/S-Log3` и `S-Gamut/S-Log2` — end-to-end живые пробы записи
+- Живая проба записи `DJI D-Gamut` на дроне (Mavic 3 Pro); образец дрона с D-Log
 - DJI D-Log2 — живой образец; colr/CICP — полный живой цикл (запись HDR)
 - DJI Pocket 3 (без mp4 keys): WB/объектив из djmd frame-метаданных
 - Canon / Fujifilm — детекторы T2 (ждут живых образцов)

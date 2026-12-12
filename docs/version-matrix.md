@@ -215,3 +215,27 @@ Python, macOS, PySide6 и установленный Resolve при старте
   Sony-образец a7S III как раз получил `Project` при импорте.
 - **Вывод:** не изобретать комбинированные строки — писать только подтверждённые
   пары; всё остальное — skip с причиной.
+
+### 5.2. Разведка NAS: новые модели и границы применимости (2026-12-12, только детект)
+
+Оба NAS (`/Volumes/Sources`, `/Volumes/Sources-1`) обследованы только на чтение;
+модель определялась по метаданным самого файла (см.
+`reports/CAMERA-EXPANSION-RESEARCH-2026-12-12.md`). Живых записей в Resolve в этом
+цикле не выполнялось — записи используют строки, уже подтверждённые §5.1.
+
+| Вендор / модель | Образец (NAS) | Источник детекта | Профиль | Вердикт |
+|---|---|---|---|---|
+| Sony a7 IV | `!2023/2023.04.17 Concert/cam3 a7m4 s-log3/c0002.MP4` (Sources-1) | NRT XML | s-log3-cine / s-gamut3-cine | детект ✅, запись = проверенная пара `S-Gamut3.Cine/S-Log3` |
+| Sony a7S III / a7 IV «Cine4» | `!2023/2023.01.21/cam1 a7sm3 cine4 4K/A6912.MP4` (Sources-1) | NRT XML (`ex-cine4`) | Cine4 / s-gamut3-cine | детект ✅, **skip**: строки ICS в Resolve нет |
+| Panasonic GH5 «Natural» | `!2025/2025.07.19/cam3 GH5 4K 25fps Natural/P1099104.MP4` (Sources) | P2 `ClipMain` XML (`CINELIKE_D`/`BT.709`) | Cinelike-D / BT.709 | детект ✅, **skip**: строки ICS в Resolve нет |
+| Panasonic Lumix (папка «G7», реально V-Log) | `!2026/2026.09.12/cam3 panas G7 4K rec709/P1000124.MP4` (Sources) | P2 XML | V-Log / V-Gamut | детект ✅, запись = проверенная пара `Panasonic V-Gamut/V-Log` (имя папки ложно) |
+| DJI Mavic 3 Pro | `!2025/2025.09.21/cam5 DJI Mavic 3 Pro/DJI_20250921092600_0001_D_AIR.MOV` (Sources-1); `!Aero for All/Абхазия/Гагра Mavic 3 pro/` (Sources) | `djmd` protobuf, дрон-раскладка `stream(2).unit(2).mode(3)` | D-Log M / D-Gamut | детект ✅ (новая раскладка), запись = гибрид `DJI D-Gamut` |
+| DJI O4P (Avata 2) | `!2025/2025.08.12 IMEDI/cam7 drone/DJI_20250811194757_0004_D.MP4` (Sources-1) | `djmd` protobuf, дрон-раскладка `stream(2).unit(2).mode(4)` | D-Log M / D-Gamut | детект ✅; **фикс**: старый парсер читал по осмо-пути ложное «D-Cinelike» |
+| DJI Osmo 360 | `!2026/2026.09.26/camtest DJI Osmo 360 DlogM 4K/CAM_20260926213427_0001_D_O001.OSV` (Sources) | `djmd` protobuf (осмо-раскладка) в `.OSV` | D-Log M / D-Gamut | детект ✅ (raw `.OSV` в Resolve напрямую не импортируется; экспорт теряет профиль) |
+| DJI Air 2 / Air 2S / Mavic Pro / Mavic 2 Pro / Mavic 3 (не Pro) / Mini 3 Pro | примеры в отчёте | **нет цветовых метаданных в контейнере** (только GPS-`udta`; у Mavic 3 djmd без поля цвета) | — | **blocker**: контейнер не несёт профиль, честный skip «профиль не найден» |
+| Insta360 X4 / Go 3S | примеры в отчёте | raw-файлы без цветовых метаданных; экспорт (`PRO_VID`, «davinci format») несёт только colr Rec.709 | — | **blocker**: и детект, и ICS недоказуемы; у Resolve нет Insta360 ICS |
+| iPhone Blackmagic Cam (ProRes) | `!2026/2026.08 Turkey/cam app/I001_08021819_C152.MOV` и др. | ключи `com.blackmagic-design.camera.*` есть, **гаммы нет** | — | skip «профиль не найден»; что ставит Resolve при импорте — не проверено (опциональная живая проба владельца) |
+| iPhone Camera app / экспорты конвертеров | `IMG_0830.MOV`, «DJI Studio», osmo360-davinci | colr Rec.709 | Rec.709 | стандартный профиль — не трогаем (корректно) |
+
+Canon / Fujifilm: живых образцов на обоих NAS не найдено — заготовки T2
+остаются в статусе NEEDS_SAMPLE.
