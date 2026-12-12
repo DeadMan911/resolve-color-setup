@@ -179,8 +179,8 @@ Python, macOS, PySide6 и установленный Resolve при старте
 | Sony a7S III `IV8266.MP4` | NRT XML в `meta`/`nrtm` | S-Log3 / S-Gamut3.Cine | `Project` (метаданные не применились) | `S-Gamut3.Cine/S-Log3` ✅ (IG → `S-Log3`) |
 | Panasonic GH7 `P1020239.MP4` | P2 `ClipMain` XML в `meta/xml ` | V-Log / V-Gamut | `Rec.709 (Scene)` | `Panasonic V-Gamut/V-Log` ✅ (IG → `Panasonic V-Log`) |
 | DJI Pocket 4P `DJI_..._D.MP4` | `moov/meta` keys `com.dji.camera.ColorGammaSxS` | D-Log / D-Gamut | `Rec.709 (Scene)` | `DJI D-Gamut/D-Log` ✅ (IG → `DJI D-Log`) |
-| DJI Pocket 3 `DJI_..._D.MP4` | `djmd` protobuf `StreamMeta.color_mode` = 19 | D-Log M / D-Gamut | `Rec.709 (Scene)` | гибрид: ICS `DJI D-Gamut` ✅ (отдельный режим; readback нормализуется в `DJI D-Gamut/D-Log`, IG остаётся `Rec.709`) |
-| DJI Osmo Nano `DJI_20260207122722_0002_D.MP4` | `djmd` protobuf `color_mode` = 19 | D-Log M / D-Gamut | `Rec.709 (Scene)` | та же гибридная запись, что и Pocket 3 |
+| DJI Pocket 3 `DJI_..._D.MP4` | `djmd` protobuf `StreamMeta.color_mode` = 19 | D-Log M / D-Gamut | `Rec.709 (Scene)` | бывший гибрид `DJI D-Gamut` (API принял, readback → `DJI D-Gamut/D-Log`) **снят 2026-12-12**: живой визуальный контроль владельца на дронах — кадры неверны под нормализацией в пару D-Log; теперь голый `Rec.709` (строка proven ниже; живой write-cycle для D-Log M — повторная проба) |
+| DJI Osmo Nano `DJI_20260207122722_0002_D.MP4` | `djmd` protobuf `color_mode` = 19 | D-Log M / D-Gamut | `Rec.709 (Scene)` | та же замена гибрида на голый `Rec.709`, что и Pocket 3 |
 | BRAW Pocket 4K `A047_...braw` | `moov/meta` слейт (`viewing_gamma`, `viewing_bmdgen`) | Film Gen 5 | ICS `Broadcast Film Gen 4`, IG `Film Gen 5` | не пишем: Resolve ставит поколение из этих же тегов |
 | iPhone HDR-образец | `colr` CICP (`nclx`): primaries BT.2020, transfer Rec.709 | Rec.2020 SDR | — | `Rec.2020 (Scene)` ✅ (hybrid-запись в отдельном режиме; write accepted, readback exact) |
 
@@ -190,9 +190,18 @@ Python, macOS, PySide6 и установленный Resolve при старте
   (`separateColorSpaceAndGamma=0`); Resolve сам выставляет парную Input Gamma.
 - **Голый гамут** (`DJI D-Gamut`) — принимается только в отдельном режиме
   (`=1`); readback нормализуется к имени пары, Input Gamma **не меняется**
-  (остаётся `Rec.709` у свежего импорта). Это и есть требуемый гибрид для
-  D-Log M. Слой записи (`pool_write.execute_plan`) выбирает режим по форме
-  строки автоматически.
+  (остаётся `Rec.709` у свежего импорта). Механизм для D-Log M больше не
+  используется (2026-12-12): нормализация в пару `DJI D-Gamut/D-Log` —
+  чужая передаточная кривая (живой контроль владельца на Mavic 3 Pro /
+  Avata 2 после apply сборки 0.2.8-dev: пересыщение/контраст); пара
+  `DJI D-Gamut/D-Log M` при этом отклонена протоколом (ниже). Для D-Log M
+  теперь пишется голый `Rec.709` (как Cinelike-D): примарисы ближе к
+  замеру LUT DJI, IG остаётся `Rec.709` свежего импорта; readback-
+  нормализация голой записи живьём не проверена (повторный apply может
+  перепланировать то же значение). Слой записи (`pool_write.execute_plan`)
+  выбирает режим по форме строки автоматически. Клип с уже неверной IG
+  (`DJI D-Log` после старого гибрида) план пропускает с ручной причиной:
+  голый write гамму не чинит, а отдельная запись gamma API отклоняет.
 
 Проверенные протоколом записи строки (set + read back):
 
@@ -200,7 +209,9 @@ Python, macOS, PySide6 и установленный Resolve при старте
   `Panasonic V-Gamut/V-Log`, `DJI D-Gamut/D-Log`,
   `Blackmagic Design Film Gen 5`, `Blackmagic Design Video Gen 5`.
 - **Принято (голый гамут, отдельный режим):** `DJI D-Gamut` (Pocket 3,
-  Osmo Nano), `Panasonic V-Gamut`, `Rec.709`, `Rec.2020 (Scene)` (iPhone HDR-образец).
+  Osmo Nano; API принял, но с 2026-12-12 для D-Log M не используется —
+  семантическая правка выше, не отказ API), `Panasonic V-Gamut`, `Rec.709`,
+  `Rec.2020 (Scene)` (iPhone HDR-образец).
 - **Принято (write-probe, без файла-образца):** `DJI D-Gamut2/D-Log2`
   (IG → `DJI D-Log2`) — детект-образец D-Log2 ожидается.
 - **Отклонено (return `False`):** `DJI D-Gamut/D-Log M`, `DJI D-Log` (как ICS),
@@ -229,8 +240,8 @@ Python, macOS, PySide6 и установленный Resolve при старте
 | Sony a7S III / a7 IV «Cine4» | `!2023/2023.01.21/cam1 a7sm3 cine4 4K/A6912.MP4` (Sources-1) | NRT XML (`ex-cine4`) | Cine4 / s-gamut3-cine | детект ✅, **skip**: строки ICS в Resolve нет |
 | Panasonic GH5 «Natural» | `!2025/2025.07.19/cam3 GH5 4K 25fps Natural/P1099104.MP4` (Sources) | P2 `ClipMain` XML (`CINELIKE_D`/`BT.709`) | Cinelike-D / BT.709 | детект ✅, запись **`Rec.709`** (голый гамут, V2 2026-12-12: Cinelike D — плёночная кривая с приоритетом DR по мануалу GH5, гамут точный; readback-нормализация голой записи — на живой пробе) |
 | Panasonic Lumix (папка «G7», реально V-Log) | `!2026/2026.09.12/cam3 panas G7 4K rec709/P1000124.MP4` (Sources) | P2 XML | V-Log / V-Gamut | детект ✅, запись = проверенная пара `Panasonic V-Gamut/V-Log` (имя папки ложно) |
-| DJI Mavic 3 Pro | `!2025/2025.09.21/cam5 DJI Mavic 3 Pro/DJI_20250921092600_0001_D_AIR.MOV` (Sources-1); `!Aero for All/Абхазия/Гагра Mavic 3 pro/` (Sources) | `djmd` protobuf, дрон-раскладка `stream(2).unit(2).mode(3)` | D-Log M / D-Gamut | детект ✅ (новая раскладка), запись = гибрид `DJI D-Gamut` |
-| DJI O4P (Avata 2) | `!2025/2025.08.12 IMEDI/cam7 drone/DJI_20250811194757_0004_D.MP4` (Sources-1) | `djmd` protobuf, дрон-раскладка `stream(2).unit(2).mode(4)` | D-Log M / D-Gamut | детект ✅; **фикс**: старый парсер читал по осмо-пути ложное «D-Cinelike» |
+| DJI Mavic 3 Pro | `!2025/2025.09.21/cam5 DJI Mavic 3 Pro/DJI_20250921092600_0001_D_AIR.MOV` (Sources-1); `!Aero for All/Абхазия/Гагра Mavic 3 pro/` (Sources) | `djmd` protobuf, дрон-раскладка `stream(2).unit(2).mode(3)` | D-Log M / D-Gamut | детект ✅ (новая раскладка), запись = голый `Rec.709` (с 2026-12-12 вместо гибрида `DJI D-Gamut`; живой write-cycle владельца — повторная проба) |
+| DJI O4P (Avata 2) | `!2025/2025.08.12 IMEDI/cam7 drone/DJI_20250811194757_0004_D.MP4` (Sources-1) | `djmd` protobuf, дрон-раскладка `stream(2).unit(2).mode(4)` | D-Log M / D-Gamut | детект ✅, запись = голый `Rec.709` (как Mavic 3 Pro); **фикс**: старый парсер читал по осмо-пути ложное «D-Cinelike» |
 | DJI Osmo 360 | `!2026/2026.09.26/camtest DJI Osmo 360 DlogM 4K/CAM_20260926213427_0001_D_O001.OSV` (Sources) | `djmd` protobuf (осмо-раскладка) в `.OSV` | D-Log M / D-Gamut | детект ✅ (raw `.OSV` в Resolve напрямую не импортируется; экспорт теряет профиль) |
 | DJI Air 2 / Air 2S / Mavic Pro / Mavic 2 Pro / Mavic 3 (не Pro) / Mini 3 Pro | примеры в отчёте | **нет цветовых метаданных в контейнере** (только GPS-`udta`; у Mavic 3 djmd без поля цвета) | — | **blocker**: контейнер не несёт профиль, честный skip «профиль не найден» |
 | Insta360 X4 / Go 3S | примеры в отчёте | raw-файлы без цветовых метаданных; экспорт (`PRO_VID`, «davinci format») несёт только colr Rec.709 | — | **blocker**: и детект, и ICS недоказуемы; у Resolve нет Insta360 ICS |

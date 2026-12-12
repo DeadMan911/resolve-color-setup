@@ -25,6 +25,14 @@ versions match GitHub releases (tags). Every release updates this file.
 - **Разведка NAS** (только чтение): Air 2/2S, старые Mavic, Mini 3 Pro, Insta360,
   iPhone Blackmagic Cam — цветовых метаданных в контейнере нет (blocker, отчёт
   `reports/CAMERA-EXPANSION-RESEARCH-2026-12-12.md`); Canon/Fujifilm не найдены.
+- **D-Log M → голый `Rec.709`** (правда 2026-12-12, живой визуальный контроль
+  владельца на Mavic 3 Pro / Avata 2): сертифицированной пары D-Log M в Resolve
+  нет (probe отклоняет `DJI D-Gamut/D-Log M`), а бывший гибрид `DJI D-Gamut`
+  нормализуется в пару D-Log — чужая кривая, кадры визуально неверны
+  (пересыщение). Теперь запись голого `Rec.709`; клип с уже неверной Input
+  Gamma план честно пропускает с ручной причиной (отдельная запись гаммы API
+  отклоняет). Живой write-cycle и readback голого `Rec.709` для D-Log M —
+  повторная проба.
 
 ### EN
 - **DJI drones with `djmd`** (Mavic 3 Pro, O4P/Avata 2): drone colour-mode layout
@@ -43,10 +51,18 @@ versions match GitHub releases (tags). Every release updates this file.
 - **NAS survey** (read-only): Air 2/2S, older Mavics, Mini 3 Pro, Insta360,
   iPhone Blackmagic Cam — no colour metadata in the container (blocker, see
   `reports/CAMERA-EXPANSION-RESEARCH-2026-12-12.md`); no Canon/Fujifilm found.
+- **D-Log M → bare `Rec.709`** (correction 2026-12-12, owner's live visual check
+  on Mavic 3 Pro / Avata 2): Resolve has no certified D-Log M pair (the probe
+  rejects `DJI D-Gamut/D-Log M`), and the former `DJI D-Gamut` hybrid
+  normalizes to the D-Log pair — a different transfer curve, visibly wrong
+  (oversaturated) frames. Now writes bare `Rec.709`; a clip whose Input Gamma
+  is already wrong is honestly skipped with a manual-action reason (Resolve
+  refuses standalone gamma writes). Live write-cycle + readback of bare
+  `Rec.709` for D-Log M awaits a repeat probe.
 
 ### Планируется / Planned
 - Sony `S-Gamut3/S-Log3` и `S-Gamut/S-Log2` — end-to-end живые пробы записи
-- Живая проба записи `DJI D-Gamut` на дроне (Mavic 3 Pro); образец дрона с D-Log
+- Живой write-cycle голого `Rec.709` для D-Log M на дроне (Mavic 3 Pro / Avata 2) — readback-нормализация; образец дрона с D-Log
 - Живая контрольная проба записи `Rec.709` (GH5 Cinelike-D) — readback-нормализация
 - DJI D-Log2 — живой образец; colr/CICP — полный живой цикл (запись HDR)
 - DJI Pocket 3 (без mp4 keys): WB/объектив из djmd frame-метаданных

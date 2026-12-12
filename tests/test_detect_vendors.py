@@ -150,7 +150,7 @@ def test_dji_djmd_mavic3pro_unit_layout(tmp_path: Path) -> None:
 
     det = DjiDetector().detect(path)
     assert (det.gamma, det.primaries, det.source) == ("d-log-m", "d-gamut", "dji-djmd")
-    assert map_detection(det).target == "DJI D-Gamut"
+    assert map_detection(det).target == "Rec.709"
 
 
 def test_dji_djmd_o4p_unit_layout_ignores_osmo_path(tmp_path: Path) -> None:

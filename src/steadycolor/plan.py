@@ -149,6 +149,20 @@ def _matches_target(clip: PoolClipHandle, current: str, target: str | None) -> t
     """
     if target is None:
         return False, None
+    if "/" not in target:
+        # Bare-gamut (separate-mode) writes leave Input Gamma untouched, so a
+        # wrong current gamma would silently survive the write. Expected
+        # gamma for the bare targets in use today ("Rec.709" — Cinelike-D and
+        # D-Log M) is Rec.709; HYBRID_WRITES carries it for "DJI D-Gamut".
+        # An empty gamma (mocks / API variants) is not treated as wrong —
+        # real Resolve always reports one on fresh imports.
+        expected_gamma = HYBRID_WRITES.get(target, ("", "Rec.709"))[1]
+        gamma = clip.get_property(ICS_GAMMA_PROPERTY)
+        if gamma and gamma != expected_gamma:
+            return False, (
+                f"Input Gamma = {gamma!r} — для записи «{target}» нужна «{expected_gamma}», "
+                "а гамма отдельно через API не пишется; выставьте пару вручную в UI"
+            )
     if current == target:
         return True, None
     hybrid = HYBRID_WRITES.get(target)

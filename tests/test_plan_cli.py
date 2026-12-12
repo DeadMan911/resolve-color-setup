@@ -233,20 +233,48 @@ def _djmd_mp4(path: Path, mode: int) -> Path:
     return path
 
 
-def test_dlogm_fresh_clip_plans_hybrid_write(tmp_path: Path) -> None:
+def test_dlogm_fresh_clip_plans_rec709_write(tmp_path: Path) -> None:
     _djmd_mp4(tmp_path / "nano.mp4", 19)  # 19 = D-Log M
     clip = MockClip("nano.mp4", properties={ICS_PROPERTY: "Rec.709 (Scene)", "Input Gamma": "Rec.709"})
     plan, rows = build_autocolor_plan(
         {"nano.mp4": clip}, {"nano.mp4": str(tmp_path / "nano.mp4")}, only_empty=False
     )
     ops = [op for op in plan.ops if isinstance(op, OpSetInputColorSpace)]
-    assert len(ops) == 1 and ops[0].value == "DJI D-Gamut"  # bare gamut → separate-mode hybrid write
+    # Corrected 2026-12-12: bare Rec.709 (separate-mode write), not the former
+    # hybrid "DJI D-Gamut" whose readback normalizes to the D-Log pair.
+    assert len(ops) == 1 and ops[0].value == "Rec.709"
 
 
-def test_dlogm_idempotent_after_hybrid_write(tmp_path: Path) -> None:
-    """Resolve normalizes the ICS readback to the pair name; IG stays Rec.709."""
+def test_dlogm_old_hybrid_state_plans_rec709_correction(tmp_path: Path) -> None:
+    """Clip already written by the old hybrid (pair name, IG Rec.709) must get
+    the Rec.709 correction write — it is not the new target."""
     _djmd_mp4(tmp_path / "nano.mp4", 19)
     clip = MockClip("nano.mp4", properties={ICS_PROPERTY: "DJI D-Gamut/D-Log", "Input Gamma": "Rec.709"})
+    plan, rows = build_autocolor_plan(
+        {"nano.mp4": clip}, {"nano.mp4": str(tmp_path / "nano.mp4")}, only_empty=False
+    )
+    ops = [op for op in plan.ops if isinstance(op, OpSetInputColorSpace)]
+    assert len(ops) == 1 and ops[0].value == "Rec.709"
+    assert rows[0].planned == "Rec.709" and rows[0].skip_reason is None
+
+
+def test_dlogm_normalized_pair_with_wrong_gamma_is_skipped(tmp_path: Path) -> None:
+    """D-Log pair state with IG=DJI D-Log: the bare Rec.709 write would leave
+    the wrong gamma untouched (standalone gamma writes are refused), so the
+    row is an honest manual-action skip, never a doomed write."""
+    _djmd_mp4(tmp_path / "nano.mp4", 19)
+    clip = MockClip("nano.mp4", properties={ICS_PROPERTY: "DJI D-Gamut/D-Log", "Input Gamma": "DJI D-Log"})
+    plan, rows = build_autocolor_plan(
+        {"nano.mp4": clip}, {"nano.mp4": str(tmp_path / "nano.mp4")}, only_empty=False
+    )
+    assert plan.ops == []
+    assert "гамма отдельно через API не пишется" in (rows[0].skip_reason or "")
+
+
+def test_dlogm_exact_rec709_readback_is_already_correct(tmp_path: Path) -> None:
+    """If Resolve reads back the bare write verbatim, re-running is idempotent."""
+    _djmd_mp4(tmp_path / "nano.mp4", 19)
+    clip = MockClip("nano.mp4", properties={ICS_PROPERTY: "Rec.709", "Input Gamma": "Rec.709"})
     plan, rows = build_autocolor_plan(
         {"nano.mp4": clip}, {"nano.mp4": str(tmp_path / "nano.mp4")}, only_empty=False
     )
@@ -254,10 +282,10 @@ def test_dlogm_idempotent_after_hybrid_write(tmp_path: Path) -> None:
     assert rows[0].skip_reason == "уже верно"
 
 
-def test_dlogm_normalized_pair_with_wrong_gamma_is_skipped(tmp_path: Path) -> None:
-    """Pair-preset D-Log state must not be mistaken for the hybrid target."""
+def test_dlogm_exact_rec709_with_wrong_gamma_is_skipped(tmp_path: Path) -> None:
+    """Exact ICS match must not mask a wrong Input Gamma on a bare target."""
     _djmd_mp4(tmp_path / "nano.mp4", 19)
-    clip = MockClip("nano.mp4", properties={ICS_PROPERTY: "DJI D-Gamut/D-Log", "Input Gamma": "DJI D-Log"})
+    clip = MockClip("nano.mp4", properties={ICS_PROPERTY: "Rec.709", "Input Gamma": "DJI D-Log"})
     plan, rows = build_autocolor_plan(
         {"nano.mp4": clip}, {"nano.mp4": str(tmp_path / "nano.mp4")}, only_empty=False
     )
