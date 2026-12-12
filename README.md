@@ -30,7 +30,7 @@ guessing, no filename hacks. PySide6 GUI + CLI, ledger with undo.
 | Семейство | Источник детекта | Запись ICS | Статус |
 |---|---|---|---|
 | Sony | NRT XML (`meta`/`nrtm`) | `S-Gamut3.Cine/S-Log3` и др.; Cine4 — честный skip | ✅ проверено живьём (FX3, a7S III, a7 IV) |
-| Panasonic | P2 `ClipMain` XML | `Panasonic V-Gamut/V-Log`; Cinelike-D — честный skip | ✅ проверено живьём (GH7, GH5) |
+| Panasonic | P2 `ClipMain` XML | `Panasonic V-Gamut/V-Log`; Cinelike-D → голый `Rec.709` | ✅ проверено живьём (GH7, GH5) |
 | DJI | mp4 keys + `djmd` protobuf (Osmo и дрон-раскладки) | `DJI D-Gamut/D-Log`, гибрид `DJI D-Gamut` для D-Log M | ✅ проверено живьём (Pocket 3/4P, Osmo Nano, Osmo 360, Mavic 3 Pro, O4P/Avata 2) |
 | Blackmagic RAW | слейт в `moov/meta` | не пишем — Resolve ставит поколение сам | ✅ проверено живьём |
 | colr/CICP | ISO 23001-8 + QuickTime `colr` (`nclc`/`nclx`) | `Rec.2020 (Scene)` для Rec.2020 SDR; прочие пары — skip с причиной | ✅ **проверено живьём** (iPhone HDR-образец, 2026-12-08) |

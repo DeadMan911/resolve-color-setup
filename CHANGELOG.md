@@ -14,8 +14,14 @@ versions match GitHub releases (tags). Every release updates this file.
   «D-Cinelike» на O4P (старый парсер читал посторонний varint по осмо-пути).
   Osmo 360 (`.OSV`), Sony a7 IV, Lumix-«G7» (реально V-Log) — покрываются
   существующими детекторами (проверено на живых файлах с NAS).
-- **Честные skip**: Sony Cine4 (NRT `ex-cine4`) и Panasonic GH5 Cinelike-D
-  (P2 `CINELIKE_D`) — детект есть, строки ICS в Resolve нет.
+- **Честный skip для Sony Cine4** (уточнение V2): NRT `ex-cine4` — кривая не
+  S-Log, примарисы S-Gamut3.Cine; точной пары ICS в Resolve нет, подстановка
+  S-Log3 — чужая передаточная кривая; причина переформулирована точно.
+- **Запись `Rec.709` для Panasonic Cinelike-D** (V2): P2 `CINELIKE_D`/`BT.709`
+  (живой GH5-образец) — Cinelike D по мануалу GH5 — плёночная кривая с
+  приоритетом DR (не лог), гамут точный → детект + запись голого гамута
+  `Rec.709` (строка подтверждена live write-probe, §5.1; readback-нормализация
+  — на живую контрольную пробу).
 - **Разведка NAS** (только чтение): Air 2/2S, старые Mavic, Mini 3 Pro, Insta360,
   iPhone Blackmagic Cam — цветовых метаданных в контейнере нет (blocker, отчёт
   `reports/CAMERA-EXPANSION-RESEARCH-2026-12-12.md`); Canon/Fujifilm не найдены.
@@ -26,8 +32,14 @@ versions match GitHub releases (tags). Every release updates this file.
   (the old parser read an unrelated varint on the Osmo path). Osmo 360 (`.OSV`),
   Sony a7 IV, the mislabelled "G7" Lumix (actually V-Log) — covered by existing
   detectors (verified on live NAS files).
-- **Honest skips**: Sony Cine4 (NRT `ex-cine4`) and Panasonic GH5 Cinelike-D
-  (P2 `CINELIKE_D`) — detected, but Resolve has no such input colour space.
+- **Honest skip for Sony Cine4** (V2 wording): NRT `ex-cine4` — the curve is
+  not S-Log and the primaries are S-Gamut3.Cine; Resolve has no exact ICS
+  pair, and substituting S-Log3 is a different transfer curve.
+- **`Rec.709` write for Panasonic Cinelike-D** (V2): P2 `CINELIKE_D`/`BT.709`
+  (live GH5 sample) — per the GH5 manual Cinelike D is a film-like,
+  non-log gamma with an exact BT.709 gamut → detection + a bare-gamut
+  `Rec.709` write (live write-probe-proven string, §5.1; readback
+  normalization awaits a live control run).
 - **NAS survey** (read-only): Air 2/2S, older Mavics, Mini 3 Pro, Insta360,
   iPhone Blackmagic Cam — no colour metadata in the container (blocker, see
   `reports/CAMERA-EXPANSION-RESEARCH-2026-12-12.md`); no Canon/Fujifilm found.
@@ -35,6 +47,7 @@ versions match GitHub releases (tags). Every release updates this file.
 ### Планируется / Planned
 - Sony `S-Gamut3/S-Log3` и `S-Gamut/S-Log2` — end-to-end живые пробы записи
 - Живая проба записи `DJI D-Gamut` на дроне (Mavic 3 Pro); образец дрона с D-Log
+- Живая контрольная проба записи `Rec.709` (GH5 Cinelike-D) — readback-нормализация
 - DJI D-Log2 — живой образец; colr/CICP — полный живой цикл (запись HDR)
 - DJI Pocket 3 (без mp4 keys): WB/объектив из djmd frame-метаданных
 - Canon / Fujifilm — детекторы T2 (ждут живых образцов)

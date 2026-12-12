@@ -186,3 +186,99 @@ Canon / Fujifilm: **живых образцов на обоих NAS не най�
 6. Не заводить семейства без детектируемого источника (Insta360, старые DJI)
    — закрыто решением этого цикла; пересмотр только при появлении новых
    контейнерных источников у вендора.
+
+---
+
+## 8. Addendum V2 (2026-12-12, по решению владельца «сделай все рекомендуемое»)
+
+### 8.1. Panasonic Cinelike-D → `Rec.709` — теперь запись, не skip
+
+Решение V2: пара `("cinelike-d","bt709")` перенесена из SKIP_REASONS в
+PROFILE_TO_ICS с таргетом **`Rec.709`** (голый гамут).
+
+Доказательная база:
+- Panasonic DC-GH5 Owner's Manual (Photo Style): «[Cinelike D]. Gives
+  priority to the dynamic range by using a gamma curve designed to create
+  film-like images. Suited for editing» —
+  https://help.na.panasonic.com/wp-content/uploads/2023/02/DCGH5_DVQP1117ZA_ENG.pdf
+  (проверено 2026-12-12). Т.е. Cinelike D — плёночная gamma-кривая с
+  приоритетом динамического диапазона, **не лог**.
+- Гамут живого GH5-образца — `BT.709` (P2 XML, §3.3 выше) → цветовое
+  пространство точное — Rec.709; кривая близкая (709-семейство).
+- Допустимость bare-строки «Rec.709» в writes — по проектной документации:
+  version-matrix §5.1, «Принято (голый гамут, отдельный режим): …
+  Rec.709 …» (live write-probe, Resolve 21.2.1, 2026-12-08). Слой записи
+  подхватывает её гибридным путём автоматически (значение без «/» →
+  отдельный режим, `pool_write.py`).
+- Оговорка (не выдумано, зафиксировано): readback-нормализация голой записи
+  «Rec.709» живьём не проверена (в отличие от «DJI D-Gamut», где readback
+  нормализуется в пару). До живой пробы повторный apply может перепланировать
+  запись того же значения — write accepted, состояние не меняется. Живая
+  контрольная проба — в бэклог (см. §8.4).
+
+### 8.2. Sony Cine4 — уточнённая причина skip (поведение без изменений)
+
+Решение V2: причина skip переписана с точной семантикой вместо «строки ICS
+в Resolve нет». Новая причина: «Sony Cine4: кривая не S-Log, примарисы
+S-Gamut3.Cine — точной пары ICS в Resolve нет (S-Log3 — чужая передаточная
+кривая); назначьте профиль вручную при необходимости».
+
+Доказательная база:
+- Sony Help Guide (ILCE-7M3 Picture Profile): «Cine4: Strengthens the
+  contrast in dark parts more than [Cine3]» — Cine4 стоит в ряду Cine-гамм,
+  отдельно от S-Log2/S-Log3/ITU709; Color Mode (примарисы) задаётся отдельной
+  настройкой — https://helpguide.sony.net/ilc/1720/v1/en/contents/TP0001661955.html
+  (проверено 2026-12-12). Формулировка «кривая 709-семейства» — обобщение
+  владельца (Cine-гаммы — киноварианты для мониторинга, не S-Log); в коде
+  используются только проверяемые факты: кривая не S-Log, примарисы из файла.
+- Живой образец (§3.4): NRT `ex-cine4` + `s-gamut3-cine` — примарисы широкие,
+  не Rec.709. Единой пары «S-Gamut3.Cine/Cine4» в списке ICS Resolve нет;
+  подстановка `S-Gamut3.Cine/S-Log3` — чужая передаточная кривая → запись
+  запрещена политикой «не выдумывать строки».
+- Будущее направление (НЕ реализовано): непарная пара `("ex-cine4",
+  "bt709"/ITU709)` — гамма Cine4 с примарисами Rec.709 могла бы претендовать
+  на запись `Rec.709` по аналогии с Cinelike-D, но живого образца на NAS нет
+  — не добавлена, ждёт файла.
+
+### 8.3. Дроны/Insta360 без файлового флага: conclusion по официальным профилям
+
+Главный вывод цикла не меняется: **ICS из файла для этих моделей не
+определяется** — проверено на живых образцах с NAS (Air 2/2S, Mavic Pro,
+Mavic 2 Pro, Mavic 3 non-Pro: в контейнере только GPS-`udta`, у Mavic 3
+`djmd` без поля цвета; Mini 3 Pro: colr Rec.709 неинформативен). Однако по
+официальным данным DJI профили съёмки известны (приведены для отчёта; для
+назначения ICS НЕ используются, т.к. флага в файле нет, а имена папок
+доказательством не считаются):
+
+| Модель | Официальный профиль съёмки | Источник (проверено 2026-12-12) |
+|---|---|---|
+| Mavic Air 2 | **D-Cinelike** (+ Normal) | DJI Support «Mavic Air 2», Specs: «Color Profiles: D-Cinelike, Normal»; FAQ: «only D-Cinelike mode is supported» — https://www.dji.com/mobile/support/product/mavic-air-2 |
+| Air 2S | **D-Log M** (по классификации DJI; в UI камеры профиль обычно называют «D-Log») + HLG | DJI Download Center «DJI Mavic 2/Air 2s D-Log M to Rec709 LUT» — https://www.dji.com/mobile/downloads/softwares/dlog-m-to-rec709-lut ; расхождение названия отмечено честно (обзоры/UI зовут D-Log) |
+| Mavic 2 Pro | **Dlog-M** (10bit) + HLG (10bit) | DJI «Mavic 2», Specs: «Color Mode: Dlog-M (10bit), support HDR video (HLG 10bit)» — https://www.dji.com/mavic-2 |
+| Mavic 2 Zoom | **D-Cinelike** | там же: «Color Mode: D-Cinelike» |
+| Mavic 3 (не Pro) | **D-Log M и D-Log** (+ HLG) | DJI LUT Official: «DJI Mavic 3 D-Log M to Rec.709 LUT» и «DJI Mavic 3 D-Log to Rec.709 LUT» (обе) — https://www.dji.com/mobile/lut |
+| Mini 3 Pro | **D-Cinelike** (+ Normal; не D-Log M) | DJI Support «Mini 3 Pro»: «Color Profiles: Normal, D-Cinelike» — https://www.dji.com/mobile/support/product/mini-3-pro |
+
+Insta360 (профили съёмки известны, ICS в Resolve нет — в списке Input Color
+Space руководства Resolve Insta360 отсутствует; детектируемого источника в
+контейнере тоже нет — §4):
+
+| Модель | Профили | Источник (проверено 2026-12-12) |
+|---|---|---|
+| X4 / X4 Air | **Standard, Vivid, Flat** | Insta360 Online Manual X6 (таблица моделей: «X4 and X4 Air | Standard, Vivid, and Flat») — https://onlinemanual.insta360.com/x6/en-us/operating-tutorials/capture-preview/parameters/color-mode-filter ; X4 Specs «In-camera Filter: Standard, Vivid, and Flat» — https://onlinemanual.insta360.com/x4/en-us/specs/shooting-specs |
+| GO 3S | **Standard, Vivid, Flat, Portrait** | Insta360 GO 3S Specs — https://onlinemanual.insta360.com/go3s/en-us/specs/shooting |
+
+Вывод по §8.3: знание официальных профилей НЕ включает автозапись для этих
+моделей — без файлового флага приложение не отличит D-Cinelike от D-Log M в
+одной и той же камере, а угадывание запрещено политикой проекта. Семейства не
+заведены (решение цикла V1 §7.6 сохраняется).
+
+### 8.4. Изменения V2 в коде и бэклоге
+
+- `feat(mapping)`: PROFILE_TO_ICS `("cinelike-d","bt709") → "Rec.709"`
+  (+ комментарий с источником и оговоркой о readback); SKIP_REASONS для
+  Cine4 переписан; i18n EN обновлён без висячих ключей; тесты: обновлены
+  GH5/Cine4, добавлен план-тест bare-Rec.709 (116 всего).
+- Новый пункт бэклога: живая проба записи `Rec.709` (GH5 Cinelike-D) в
+  тестовом проекте Resolve — подтвердить readback-нормализацию и снять
+  оговорку §8.1.

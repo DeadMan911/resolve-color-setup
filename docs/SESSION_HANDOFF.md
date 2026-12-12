@@ -91,8 +91,15 @@ docs/version-matrix.md §5.2. Кратко:
   дрон-раскладка color-mode (`stream(2).unit(2).mode(3|4)`) + фикс ложного
   «D-Cinelike» на O4P (старый парсер читал посторонний varint по осмо-пути);
   Osmo 360 `.OSV`, Sony a7 IV, Lumix-«G7» (реально V-Log) — покрываются
-  существующими детекторами/маппингами. Sony Cine4 (`ex-cine4`) и Panasonic
-  GH5 Cinelike-D — детект + честный skip (ICS в Resolve нет).
+  существующими детекторами/маппингами. Sony Cine4 (`ex-cine4`) — детект +
+  честный skip с точной формулировкой (кривая не S-Log, примарисы
+  S-Gamut3.Cine, подстановка S-Log3 — чужая кривая).
+- **V2 (решение владельца 2026-12-12):** Panasonic GH5 Cinelike-D
+  (`CINELIKE_D`/`BT.709`) — детект + **запись голого гамута `Rec.709`**
+  (Cinelike D — плёночная кривая с приоритетом DR по мануалу GH5, гамут
+  точный; строка подтверждена live write-probe §5.1; readback-нормализация —
+  на живую контрольную пробу). Отчёт — addendum §8
+  `reports/CAMERA-EXPANSION-RESEARCH-2026-12-12.md`.
 - **Blocker:** Air 2/2S, Mavic Pro/2 Pro/3 (не Pro)/Mini 3 Pro, Insta360
   (X4/Go 3S) — цветовых метаданных в контейнере нет; iPhone Blackmagic Cam
   ProRes — гамма в контейнере не пишется. Canon/Fujifilm на NAS не найдены.
@@ -104,15 +111,19 @@ docs/version-matrix.md §5.2. Кратко:
 1. Живая end-to-end проба записи `DJI D-Gamut` на дроне (Mavic 3 Pro) в
    тестовом проекте Resolve; живой образец дрона с D-Log (enum 2) для
    подтверждения `DJI D-Gamut/D-Log` (сейчас — гипотеза по аналогии с Osmo).
-2. Sony `S-Gamut3/S-Log3` и `S-Gamut/S-Log2` — end-to-end живые пробы записи.
-3. DJI D-Log2 — живой файл-образец; colr/CICP HDR PQ — живой .mov
+2. Живая контрольная проба записи `Rec.709` (GH5 Cinelike-D, V2) —
+   подтвердить readback-нормализацию голого гамута и снять оговорку §8.1
+   отчёта.
+3. Sony `S-Gamut3/S-Log3` и `S-Gamut/S-Log2` — end-to-end живые пробы записи.
+4. DJI D-Log2 — живой файл-образец; colr/CICP HDR PQ — живой .mov
    (iPhone/BMD) для подтверждения записи.
-4. iPhone Blackmagic Cam: живой импорт в Resolve — что Resolve ставит сам.
-5. DJI Pocket 3: WB/объектив из djmd frame metadata.
-6. Canon / Fujifilm — образцы (на исследованных NAS их нет).
-7. Developer ID / нотаризация (DMG-упаковка готова, сейчас ad-hoc подпись).
-8. Windows-порт (последним, по §11).
-9. i18n: перейти от строковых ключей к константам + CI-проверка полноты перевода.
+5. iPhone Blackmagic Cam: живой импорт в Resolve — что Resolve ставит сам.
+6. DJI Pocket 3: WB/объектив из djmd frame metadata.
+7. Canon / Fujifilm — образцы (на исследованных NAS их нет); Sony Cine4 с
+   примарисами BT.709 — живой образец для возможной пары (отчёт §8.2).
+8. Developer ID / нотаризация (DMG-упаковка готова, сейчас ad-hoc подпись).
+9. Windows-порт (последним, по §11).
+10. i18n: перейти от строковых ключей к константам + CI-проверка полноты перевода.
 
 ## Как запускать (шпаргалка)
 
