@@ -4,14 +4,17 @@
 `SteadyColor.app.dmg/.zip` + `SHA256SUMS.txt`) и принят владельцем; код запушен
 (origin HEAD `5603214`). Сайт steadytakes.com/tools.html обновлён под SteadyColor
 v0.2.7-dev (деплой + коммит steadytakes `f053986`). Локально лежат сборки
-v0.2.7-dev и v0.2.8-dev; все версии забэкаплены на QNAP в
+v0.2.7-dev и v0.2.9-dev (неопубликованная 0.2.8-dev локально удалена, осталась
+в git-истории; правило владельца: каждая пересборка = новый номер версии);
+все версии забэкаплены на QNAP в
 `/share/CACHEDEV1_DATA/Backups/steady-color/builds-2026-12-10/` (SHA-256 проверены
 на NAS), старые локальные сборки удалены (коммит `5603214`).
 Флаги релизов (факт, `gh release list`): prerelease=true только у
 v0.1.0-dev/v0.2.0-dev/v0.2.1-dev; v0.2.2-dev…v0.2.7-dev — обычные релизы. Гейты зелёные:
-**118 тестов**, ruff check/format, mypy. Цикл расширения камер 2026-12-12 (DJI-дроны,
-Cinelike-D→Rec.709, V2; правка V3 D-Log M→Rec.709) и сборка **v0.2.8-dev** —
-локально, ждут приёмки владельца и пуша.
+**122 теста**, ruff check/format, mypy. Цикл расширения камер 2026-12-12 (DJI-дроны,
+Cinelike-D→Rec.709, V2; правки D-Log M→пресет Rec.709 (Scene), откат по форме
+значения, слияние журнала) и сборка **v0.2.9-dev** — локально, ждут приёмки
+владельца и пуша.
 
 ## Что изменилось после v0.2.0-dev (сессии 08–10.12)
 
@@ -37,15 +40,16 @@ Cinelike-D→Rec.709, V2; правка V3 D-Log M→Rec.709) и сборка **v
   `SHA256SUMS.txt`; сборка лежит также в `tools/builds/v0.2.7-dev/`,
   ad-hoc подпись, `codesign --verify` passes). Предыдущие версии (v0.1.0…v0.2.6)
   локально удалены после бэкапа на QNAP (см. шапку); на GitHub их релизные ассеты сохранены.
-- **v0.2.8-dev** — цикл расширения модельного ряда (разведка NAS): DJI-дроны с djmd
+- **v0.2.9-dev** — цикл расширения модельного ряда (разведка NAS): DJI-дроны с djmd
   (Mavic 3 Pro, O4P/Avata 2; фикс ложного D-Cinelike), запись `Rec.709` для Panasonic
-  Cinelike-D, точная причина skip Sony Cine4; правка V3: D-Log M → голый `Rec.709`
-  вместо гибрида `DJI D-Gamut` (живой визуальный контроль владельца). Отчёт:
+  Cinelike-D, точная причина skip Sony Cine4; правки по живым пробам на проекте
+  владельца: D-Log M → пресет `Rec.709 (Scene)` (чинит загрязнённую IG), откат
+  по форме значения, журнал сливается между запусками. Отчёт:
   `reports/CAMERA-EXPANSION-RESEARCH-2026-12-12.md`. Сборка локальная, не опубликована.
-- **Код**: ветка `main`, HEAD — цикл расширения камер + bump v0.2.8-dev (локально,
-  не запушен); гейты — 118 тестов, ruff check/format, mypy: зелёные.
+- **Код**: ветка `main`, HEAD — цикл расширения камер + bump v0.2.9-dev (локально,
+  не запушен); гейты — 122 теста, ruff check/format, mypy: зелёные.
 - **Вендоры (детект + запись)**: Sony (NRT XML), Panasonic (P2 XML), DJI (keys + djmd;
-  D-Log M → голый `Rec.709` с 2026-12-12 вместо бывшего гибрида `DJI D-Gamut`),
+  D-Log M → пресет `Rec.709 (Scene)` с 2026-12-12 вместо бывшего гибрида `DJI D-Gamut`),
   Blackmagic RAW (только детект —
   Resolve ставит поколение сам). Все подтверждены живыми образцами (version-matrix §5.1).
 - **colr/CICP** («Теги контейнера», ISO 23001-8): детект + запись `Rec.2020 (Scene)`
@@ -70,9 +74,9 @@ Cinelike-D→Rec.709, V2; правка V3 D-Log M→Rec.709) и сборка **v
 - Sony: WB/фокусное в NRT XML отсутствуют → в инспекторе секция «Съёмка» пустая (без выдумок).
 - DJI Pocket 3 (без mp4 keys): WB/объектив лежат в per-frame djmd — не парсятся (бэклог).
 - «Project» (наследование от проекта) не пишется API Resolve — Undo честно сообщает.
-- Отдельного ICS для DJI D-Log M в Resolve нет (probe отклоняет пару) — пишется голый
-  `Rec.709`; живой write-cycle/readback для D-Log M — повторная проба (визуальный
-  контроль владельца 2026-12-12: бывший гибрид давал неверные кадры).
+- Отдельного ICS для DJI D-Log M в Resolve нет (probe отклоняет пару) — пишется пресет
+  `Rec.709 (Scene)` общим режимом (живая проба 2026-12-12 чинит загрязнённую IG);
+  живой write-cycle приложением — повторная проба владельца.
 - colr/CICP: H.264 (avcC) не парсится (только hvcC); HDR PQ — только skip (строка ICS
   не подтверждена живой записью).
 
@@ -117,8 +121,8 @@ docs/version-matrix.md §5.2. Кратко:
 
 ## Бэклог дальше (по приоритету, требует решений/образцов)
 
-1. Живой write-cycle голого `Rec.709` для D-Log M на дроне (Mavic 3 Pro / Avata 2)
-   в тестовом проекте Resolve — readback-нормализация; живой образец дрона с D-Log
+1. Живой write-cycle приложением пресета `Rec.709 (Scene)` для D-Log M на дроне
+   (Mavic 3 Pro / Avata 2) в тестовом проекте Resolve; живой образец дрона с D-Log
    (enum 2) для подтверждения пары `DJI D-Gamut/D-Log` (сейчас — гипотеза по аналогии
    с Osmo; бывший гибрид `DJI D-Gamut` для D-Log M снят, см. V3).
 2. Живая контрольная проба записи `Rec.709` (GH5 Cinelike-D, V2) —
@@ -137,7 +141,7 @@ docs/version-matrix.md §5.2. Кратко:
 
 ## Как запускать (шпаргалка)
 
-- GUI: открыть `tools/builds/v0.2.8-dev/SteadyColor.app` (или `.dmg`) —
+- GUI: открыть `tools/builds/v0.2.9-dev/SteadyColor.app` (или `.dmg`) —
   Resolve должен быть запущен; первый запуск — ПКМ → «Открыть» из-за ad-hoc подписи.
 - CLI: `PYTHONPATH=src .venv/bin/python -m steadycolor.cli scan|preview|apply|undo`.
 - Гейты: `.venv/bin/python -m pytest -q && ruff check src tests tools && ruff format --check src tests && mypy src`.
