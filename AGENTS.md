@@ -25,3 +25,15 @@
    `implementation (Qwen3.6-35B)` удалён из Paseo глобально, модель убрана из
    списков провайдеров `opencode` / `opencode-free` / `opencode-free-orch`.
    Другие oMLX-модели остаются доступны (резерв, vision, fast-fix).
+
+## Публикация — только через центр `Publisher` (владелец, 2026-12-12)
+
+- Публикация во всех источниках распространения (YouTube / Telegram / Instagram / VK / сайт /
+  GitHub-релизы / донаты / отзывы) — **только через центр `~/Development/Publisher/`** (skill `publisher`).
+- Слова владельца **«пуш», «публикуй», «опубликуй», «выложи», «залей»** = команда публикации через центр:
+  проект передаёт материал центру по `~/Development/Publisher/templates/PUBLISH-HANDOFF.md`, центр
+  публикует по `~/Development/Publisher/CONTENT_CALENDAR.md` и явному OK владельца.
+- Каналы/доступы: `Publisher/CHANNELS.md`; реестр проектов: `Publisher/PROJECTS.md`;
+  устройство центра: `Publisher/docs/PUBLISHING-ARCHITECTURE.md`.
+- Секреты — вне репозитория (пути в `Publisher/CHANNELS.md`), значения никогда не в git и не в отчётах.
+- Медиа — вне репозиториев: `~/Development/Content/<project>/<source>/<YYYY-MM-DD>/`.
