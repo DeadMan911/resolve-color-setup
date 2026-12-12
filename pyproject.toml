@@ -1,6 +1,6 @@
 [project]
 name = "steadycolor"
-version = "0.2.7-dev"
+version = "0.2.8-dev"
 description = "Input Color Space / Input Gamma assignment for DaVinci Resolve media pool, multi-vendor"
 requires-python = ">=3.12"
 dependencies = []

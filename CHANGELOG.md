@@ -6,9 +6,9 @@ versions match GitHub releases (tags). Every release updates this file.
 
 ## [Unreleased / В разработке]
 
-### Сделано (цикл 2026-12-12, без релиза) / Done (2026-12-12 cycle, unreleased)
+## [0.2.8-dev] — 2026-12-12
 
-- **RU**
+### RU
 - **DJI-дроны с `djmd`** (Mavic 3 Pro, O4P/Avata 2): дрон-раскладка color-mode в
   protobuf (`stream(2).unit(2).mode(3|4)`); фиксирован ложный профиль
   «D-Cinelike» на O4P (старый парсер читал посторонний varint по осмо-пути).
@@ -26,7 +26,7 @@ versions match GitHub releases (tags). Every release updates this file.
   iPhone Blackmagic Cam — цветовых метаданных в контейнере нет (blocker, отчёт
   `reports/CAMERA-EXPANSION-RESEARCH-2026-12-12.md`); Canon/Fujifilm не найдены.
 
-- **EN**
+### EN
 - **DJI drones with `djmd`** (Mavic 3 Pro, O4P/Avata 2): drone colour-mode layout
   (`stream(2).unit(2).mode(3|4)`); fixed a false "D-Cinelike" profile on O4P
   (the old parser read an unrelated varint on the Osmo path). Osmo 360 (`.OSV`),

@@ -1,6 +1,6 @@
 # SteadyColor for Resolve
 
-[![version](https://img.shields.io/badge/version-0.2.7--dev-blue)]()
+[![version](https://img.shields.io/badge/version-0.2.8--dev-blue)]()
 [![platform](https://img.shields.io/badge/platform-macOS%2015%2B%20Apple%20Silicon-black)]()
 [![resolve](https://img.shields.io/badge/DaVinci%20Resolve-19.1%2B%20Studio-9c0)]()
 [![changelog](https://img.shields.io/badge/changelog-CHANGELOG.md-7eaaeb)](CHANGELOG.md)

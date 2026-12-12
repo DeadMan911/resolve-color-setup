@@ -3,13 +3,14 @@
 Обновлено: 2026-12-12. Статус: **v0.2.7-dev опубликован** (GitHub «Latest», ассеты
 `SteadyColor.app.dmg/.zip` + `SHA256SUMS.txt`) и принят владельцем; код запушен
 (origin HEAD `5603214`). Сайт steadytakes.com/tools.html обновлён под SteadyColor
-v0.2.7-dev (деплой + коммит steadytakes `f053986`). Локально оставлена только сборка
-v0.2.7-dev; все версии забэкаплены на QNAP в
+v0.2.7-dev (деплой + коммит steadytakes `f053986`). Локально лежат сборки
+v0.2.7-dev и v0.2.8-dev; все версии забэкаплены на QNAP в
 `/share/CACHEDEV1_DATA/Backups/steady-color/builds-2026-12-10/` (SHA-256 проверены
 на NAS), старые локальные сборки удалены (коммит `5603214`).
 Флаги релизов (факт, `gh release list`): prerelease=true только у
 v0.1.0-dev/v0.2.0-dev/v0.2.1-dev; v0.2.2-dev…v0.2.7-dev — обычные релизы. Гейты зелёные:
-**110 тестов**, ruff check/format, mypy.
+**116 тестов**, ruff check/format, mypy. Цикл расширения камер 2026-12-12 (DJI-дроны,
+Cinelike-D→Rec.709, V2) и сборка **v0.2.8-dev** — локально, ждут приёмки владельца и пуша.
 
 ## Что изменилось после v0.2.0-dev (сессии 08–10.12)
 
@@ -23,7 +24,7 @@ v0.1.0-dev/v0.2.0-dev/v0.2.1-dev; v0.2.2-dev…v0.2.7-dev — обычные р�
   **ColorSetup → SteadyColor** (бандл, сборки, релизные теги).
 - **v0.2.6-dev** — donation-промпт при закрытии окна (порт SteadyCard D21);
   опубликованная сборка не содержит D33-фикса (donate умирает при Cmd+Q).
-- **v0.2.7-dev** (текущая) — D33 (перехват Quit + `setQuitOnLastWindowClosed(False)`)
+- **v0.2.7-dev** — D33 (перехват Quit + `setQuitOnLastWindowClosed(False)`)
   и закрытие находок глубокого гейта 2026-12-10: ledger при частичной записи,
   guard на undo, устойчивость детекторов, cancel воркера при закрытии, EN-доперевод,
   честный `sync_core --check`. Отчёт: `reports/GATE-DEEP-AUDIT-2026-12-10.md`.
@@ -35,8 +36,12 @@ v0.1.0-dev/v0.2.0-dev/v0.2.1-dev; v0.2.2-dev…v0.2.7-dev — обычные р�
   `SHA256SUMS.txt`; сборка лежит также в `tools/builds/v0.2.7-dev/`,
   ad-hoc подпись, `codesign --verify` passes). Предыдущие версии (v0.1.0…v0.2.6)
   локально удалены после бэкапа на QNAP (см. шапку); на GitHub их релизные ассеты сохранены.
-- **Код**: ветка `main`, HEAD `5603214` (= origin), поверх релиза v0.2.7-dev — чистка
-  локальных сборок; гейты — 110 тестов, ruff check/format, mypy: зелёные.
+- **v0.2.8-dev** — цикл расширения модельного ряда (разведка NAS): DJI-дроны с djmd
+  (Mavic 3 Pro, O4P/Avata 2; фикс ложного D-Cinelike), запись `Rec.709` для Panasonic
+  Cinelike-D, точная причина skip Sony Cine4. Отчёт:
+  `reports/CAMERA-EXPANSION-RESEARCH-2026-12-12.md`. Сборка локальная, не опубликована.
+- **Код**: ветка `main`, HEAD — цикл расширения камер + bump v0.2.8-dev (локально,
+  не запушен); гейты — 116 тестов, ruff check/format, mypy: зелёные.
 - **Вендоры (детект + запись)**: Sony (NRT XML), Panasonic (P2 XML), DJI (keys + djmd,
   гибрид D-Log M: ICS `DJI D-Gamut` отдельным режимом), Blackmagic RAW (только детект —
   Resolve ставит поколение сам). Все подтверждены живыми образцами (version-matrix §5.1).
@@ -127,7 +132,7 @@ docs/version-matrix.md §5.2. Кратко:
 
 ## Как запускать (шпаргалка)
 
-- GUI: открыть `tools/builds/v0.2.7-dev/SteadyColor.app` (или `.dmg`) —
+- GUI: открыть `tools/builds/v0.2.8-dev/SteadyColor.app` (или `.dmg`) —
   Resolve должен быть запущен; первый запуск — ПКМ → «Открыть» из-за ad-hoc подписи.
 - CLI: `PYTHONPATH=src .venv/bin/python -m steadycolor.cli scan|preview|apply|undo`.
 - Гейты: `.venv/bin/python -m pytest -q && ruff check src tests tools && ruff format --check src tests && mypy src`.
